@@ -11,7 +11,7 @@ The detailed conventions live in user-level skills in `~/.claude/skills/` (share
 | Skill | When |
 |---|---|
 | `neuralmech-style` | Writing or editing ANY `.py` in `code/` — the authoritative rules and house style. |
-| `mlhp-overview` | Any mlhp work, C++ or Python; it routes on to `mlhp` (full Python API + the `projects/18_mlhp/` voxel-FEM recipes), `mlhp-immersed-methods`, `mlhp-visualize`, `mlhp-cpp-style`, `mlhp-cpp-utilities`. |
+| `mlhp-overview` | Any mlhp work, C++ or Python; it routes on to `mlhp` (full Python API + the `projects/18_mlhp_v0/voxelized/` voxel-FEM recipes), `mlhp-immersed-methods`, `mlhp-visualize`, `mlhp-cpp-style`, `mlhp-cpp-utilities`. |
 | `pvpython` | pvpython/ParaView render scripts in `projects/0_pvpython/`. |
 | `sweep-dump` | Sweeping a driver over a few constants and dumping samples for the user to judge. |
 
