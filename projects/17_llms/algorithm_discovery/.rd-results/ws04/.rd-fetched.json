@@ -1,0 +1,214 @@
+{
+ "p1_integration/instances_new/val/val_00_bar.npz": [
+  11670,
+  1795778327796277426
+ ],
+ "p1_integration/instances_new/val/val_01_bar.npz": [
+  11670,
+  1795778336008983554
+ ],
+ "p1_integration/instances_new/val/val_02_bar.npz": [
+  11670,
+  1795778338668153446
+ ],
+ "p1_integration/instances_new/val/val_03_random1d.npz": [
+  71022,
+  1795778338958806324
+ ],
+ "p1_integration/instances_new/val/val_04_random1d.npz": [
+  20586,
+  1795778339106021332
+ ],
+ "p1_integration/instances_new/val/val_05_random1d.npz": [
+  5014,
+  1795778339162621486
+ ],
+ "p1_integration/instances_new/val/val_06_plate.npz": [
+  236916,
+  1795778346159495531
+ ],
+ "p1_integration/instances_new/val/val_07_plate.npz": [
+  219212,
+  1795778348040943268
+ ],
+ "p1_integration/instances_v2/references_train.json": [
+  388,
+  1795778408572937962
+ ],
+ "p1_integration/instances_v2/references_val.json": [
+  367,
+  1795778445360880506
+ ],
+ "p1_integration/instances_v2/train/train_00_bar.npz": [
+  11670,
+  1795778381362078447
+ ],
+ "p1_integration/instances_v2/train/train_01_bar.npz": [
+  11670,
+  1795778391474466283
+ ],
+ "p1_integration/instances_v2/train/train_02_bar.npz": [
+  11670,
+  1795778400680095864
+ ],
+ "p1_integration/instances_v2/train/train_03_random1d.npz": [
+  11670,
+  1795778400805003570
+ ],
+ "p1_integration/instances_v2/train/train_04_random1d.npz": [
+  7826,
+  1795778400914601516
+ ],
+ "p1_integration/instances_v2/train/train_05_random1d.npz": [
+  41710,
+  1795778401342250822
+ ],
+ "p1_integration/instances_v2/train/train_06_plate.npz": [
+  18420,
+  1795778401658964647
+ ],
+ "p1_integration/instances_v2/train/train_07_plate.npz": [
+  56436,
+  1795778404183507255
+ ],
+ "p1_integration/instances_v2/train/train_08_plate.npz": [
+  96332,
+  1795778408230980269
+ ],
+ "p1_integration/instances_v2/train/train_09_plate.npz": [
+  33484,
+  1795778408572371482
+ ],
+ "p1_integration/instances_v2/val/val_00_bar.npz": [
+  11670,
+  1795778419266635853
+ ],
+ "p1_integration/instances_v2/val/val_01_bar.npz": [
+  11670,
+  1795778427682267339
+ ],
+ "p1_integration/instances_v2/val/val_02_bar.npz": [
+  11670,
+  1795778430469593930
+ ],
+ "p1_integration/instances_v2/val/val_03_random1d.npz": [
+  71022,
+  1795778430745815128
+ ],
+ "p1_integration/instances_v2/val/val_04_random1d.npz": [
+  20586,
+  1795778430890592355
+ ],
+ "p1_integration/instances_v2/val/val_05_random1d.npz": [
+  5014,
+  1795778430947247051
+ ],
+ "p1_integration/instances_v2/val/val_06_plate.npz": [
+  79220,
+  1795778436372958403
+ ],
+ "p1_integration/instances_v2/val/val_07_plate.npz": [
+  120908,
+  1795778438015565692
+ ],
+ "p1_integration/instances_v2/val/val_08_plate.npz": [
+  137548,
+  1795778441181553844
+ ],
+ "p1_integration/instances_v2/val/val_09_plate.npz": [
+  79220,
+  1795778445360538206
+ ],
+ "p1_integration/instances_v2/references_test.json": [
+  609,
+  1795778660242830909
+ ],
+ "p1_integration/instances_v2/test/test_00_bar.npz": [
+  11670,
+  1795778452610172221
+ ],
+ "p1_integration/instances_v2/test/test_01_bar.npz": [
+  11670,
+  1795778465701605881
+ ],
+ "p1_integration/instances_v2/test/test_02_bar.npz": [
+  11670,
+  1795778476820420478
+ ],
+ "p1_integration/instances_v2/test/test_03_bar.npz": [
+  11666,
+  1795778485055279380
+ ],
+ "p1_integration/instances_v2/test/test_04_bar.npz": [
+  11670,
+  1795778491626600062
+ ],
+ "p1_integration/instances_v2/test/test_05_random1d.npz": [
+  104774,
+  1795778492001363668
+ ],
+ "p1_integration/instances_v2/test/test_06_random1d.npz": [
+  71018,
+  1795778492335362418
+ ],
+ "p1_integration/instances_v2/test/test_07_random1d.npz": [
+  137622,
+  1795778492960458714
+ ],
+ "p1_integration/instances_v2/test/test_08_random1d.npz": [
+  3222,
+  1795778492995823902
+ ],
+ "p1_integration/instances_v2/test/test_09_random1d.npz": [
+  402754,
+  1795778494033356064
+ ],
+ "p1_integration/instances_v2/test/test_10_plate.npz": [
+  1059620,
+  1795778546946158056
+ ],
+ "p1_integration/instances_v2/test/test_11_plate.npz": [
+  1059620,
+  1795778566164575786
+ ],
+ "p1_integration/instances_v2/test/test_12_plate.npz": [
+  666404,
+  1795778592054447984
+ ],
+ "p1_integration/instances_v2/test/test_13_plate.npz": [
+  595316,
+  1795778601310255832
+ ],
+ "p1_integration/instances_v2/test/test_14_plate.npz": [
+  533364,
+  1795778620461271785
+ ],
+ "p1_integration/instances_v2/test/test_15_plate.npz": [
+  1652300,
+  1795778660241037192
+ ],
+ "rl/rl/completions.json": [
+  25087,
+  1795790864322983038
+ ],
+ "rl/rl/log.jsonl": [
+  568,
+  1795792033678942428
+ ],
+ "rl/rl/best.py": [
+  2791,
+  1795792033678942428
+ ],
+ "rl/rl_think/best.py": [
+  2791,
+  1795795558385275802
+ ],
+ "rl/rl_think/completions.json": [
+  1552018,
+  1795795549278803732
+ ],
+ "rl/rl_think/log.jsonl": [
+  396,
+  1795795558385275802
+ ]
+}

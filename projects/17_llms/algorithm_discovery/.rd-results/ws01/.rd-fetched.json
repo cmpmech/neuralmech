@@ -1,0 +1,158 @@
+{
+ "rl/rl8b_test/log.jsonl": [
+  423,
+  1796032714380080059
+ ],
+ "rl/rl8b_test/samples_2.json": [
+  175025,
+  1796032714379815548
+ ],
+ "rl/rl8b_t07/log.jsonl": [
+  141,
+  1796032959443095125
+ ],
+ "rl/rl8b_t07/samples_0.json": [
+  167918,
+  1796032959442775906
+ ],
+ "rl/rl8b_think/log.jsonl": [
+  156,
+  1796033585182711568
+ ],
+ "rl/rl8b_think/samples_0.json": [
+  18637,
+  1796033577892566642
+ ],
+ "rl/rl8b_rep/log.jsonl": [
+  155,
+  1796033969753802560
+ ],
+ "rl/rl8b_rep/samples_0.json": [
+  298331,
+  1796033969753627295
+ ],
+ "rl/rl8b_think24/log.jsonl": [
+  157,
+  1796035540870764976
+ ],
+ "rl/rl8b_think24/samples_0.json": [
+  127296,
+  1796035540867764935
+ ],
+ "rl/rl8b_edit/log.jsonl": [
+  174,
+  1796037128563539873
+ ],
+ "rl/rl8b_edit/samples_0.json": [
+  123786,
+  1796037095253248283
+ ],
+ "rl/rl8b_warmcheck/log.jsonl": [
+  170,
+  1796042588318465680
+ ],
+ "rl/rl8b_warmcheck/samples_0.json": [
+  138016,
+  1796042566785652295
+ ],
+ "rl/warmstart/programs_scored.json": [
+  33253,
+  1796041972221316220
+ ],
+ "rl/control8b/best.py": [
+  4138,
+  1796050550149733335
+ ],
+ "rl/control8b/log.jsonl": [
+  1716,
+  1796050550149733335
+ ],
+ "rl/control8b/samples_0.json": [
+  281415,
+  1796048395590378722
+ ],
+ "rl/control8b/samples_1.json": [
+  291338,
+  1796048806766709705
+ ],
+ "rl/control8b/samples_2.json": [
+  282003,
+  1796049107560914942
+ ],
+ "rl/control8b/samples_3.json": [
+  279015,
+  1796049343889259368
+ ],
+ "rl/control8b/samples_4.json": [
+  277913,
+  1796049644205738128
+ ],
+ "rl/control8b/samples_5.json": [
+  275045,
+  1796049967489656296
+ ],
+ "rl/control8b/samples_6.json": [
+  276191,
+  1796050105646651223
+ ],
+ "rl/control8b/samples_7.json": [
+  281481,
+  1796050227596758229
+ ],
+ "rl/control8b/samples_8.json": [
+  286830,
+  1796050392871835621
+ ],
+ "rl/control8b/samples_9.json": [
+  287639,
+  1796050550149258015
+ ],
+ "rl/rl8b/best.py": [
+  2791,
+  1796047658275813592
+ ],
+ "rl/rl8b/log.jsonl": [
+  1726,
+  1796047658275813592
+ ],
+ "rl/rl8b/samples_0.json": [
+  273868,
+  1796043305809891561
+ ],
+ "rl/rl8b/samples_1.json": [
+  281212,
+  1796043604790389740
+ ],
+ "rl/rl8b/samples_2.json": [
+  284922,
+  1796043970975936693
+ ],
+ "rl/rl8b/samples_3.json": [
+  284200,
+  1796044443621048264
+ ],
+ "rl/rl8b/samples_4.json": [
+  283679,
+  1796044924240667100
+ ],
+ "rl/rl8b/samples_5.json": [
+  286773,
+  1796045438523266568
+ ],
+ "rl/rl8b/samples_6.json": [
+  278671,
+  1796046160924229507
+ ],
+ "rl/rl8b/samples_7.json": [
+  282509,
+  1796046589483282847
+ ],
+ "rl/rl8b/samples_8.json": [
+  282971,
+  1796047033413222882
+ ],
+ "rl/rl8b/samples_9.json": [
+  283631,
+  1796047541143730815
+ ]
+}

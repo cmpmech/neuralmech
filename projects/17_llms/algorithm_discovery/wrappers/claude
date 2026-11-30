@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# claude -p as a plain text model for OpenEvolve: no tools, settings, MCP, CLAUDE.md or memories
+# a usage-limit answer is waited out (retry every LIMIT_WAIT s, at most 360 tries) instead of failing
+in=$(mktemp); err=$(mktemp); trap 'rm -f "$in" "$err"' EXIT
+cat > "$in"
+for _ in $(seq 360); do
+    out=$(timeout 900 "$(dirname "$0")/../sandbox.sh" "$CLAUDE_BOX" "${CLAUDE_CORES:-10}" claude --tools "" \
+        --setting-sources "" --strict-mcp-config --disable-slash-commands "$@" < "$in" 2> "$err")
+    code=$?
+    if [[ "$out$(cat "$err")" == *"limit resets"* ]]; then
+        echo "$(date +%H:%M) usage limit, waiting" >> "${CLAUDE_BOX:-/tmp}/limit_waits.log"
+        sleep "${LIMIT_WAIT:-300}"
+        continue
+    fi
+    printf '%s\n' "$out"
+    cat "$err" >&2
+    exit $code
+done
+exit 1

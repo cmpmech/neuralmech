@@ -1,0 +1,278 @@
+{
+ "p1_integration/instances/references_train.json": [
+  387,
+  1795775309839526036
+ ],
+ "p1_integration/instances/references_val.json": [
+  368,
+  1795775722842715263
+ ],
+ "p1_integration/instances/train/train_00_bar.npz": [
+  11670,
+  1795775217555349998
+ ],
+ "p1_integration/instances/train/train_01_bar.npz": [
+  11670,
+  1795775226247758478
+ ],
+ "p1_integration/instances/train/train_02_bar.npz": [
+  11670,
+  1795775234442928579
+ ],
+ "p1_integration/instances/train/train_03_random1d.npz": [
+  11670,
+  1795775234463242379
+ ],
+ "p1_integration/instances/train/train_04_random1d.npz": [
+  7826,
+  1795775234478027323
+ ],
+ "p1_integration/instances/train/train_05_random1d.npz": [
+  41710,
+  1795775234525230326
+ ],
+ "p1_integration/instances/train/train_06_plate.npz": [
+  54260,
+  1795775235719735698
+ ],
+ "p1_integration/instances/train/train_07_plate.npz": [
+  79220,
+  1795775273993323227
+ ],
+ "p1_integration/instances/train/train_08_plate.npz": [
+  120908,
+  1795775306364337682
+ ],
+ "p1_integration/instances/train/train_09_plate.npz": [
+  62284,
+  1795775309838842765
+ ],
+ "p1_integration/instances/val/val_00_bar.npz": [
+  11670,
+  1795775327647090735
+ ],
+ "p1_integration/instances/val/val_01_bar.npz": [
+  11670,
+  1795775338379770857
+ ],
+ "p1_integration/instances/val/val_02_bar.npz": [
+  11670,
+  1795775344493864572
+ ],
+ "p1_integration/instances/val/val_03_random1d.npz": [
+  71022,
+  1795775344543579922
+ ],
+ "p1_integration/instances/val/val_04_random1d.npz": [
+  20586,
+  1795775344580292866
+ ],
+ "p1_integration/instances/val/val_05_random1d.npz": [
+  5014,
+  1795775344594860008
+ ],
+ "p1_integration/instances/val/val_06_plate.npz": [
+  236916,
+  1795775419696605546
+ ],
+ "p1_integration/instances/val/val_07_plate.npz": [
+  219212,
+  1795775448954747957
+ ],
+ "p1_integration/instances/val/val_08_plate.npz": [
+  533836,
+  1795775560756262433
+ ],
+ "p1_integration/instances/val/val_09_plate.npz": [
+  137076,
+  1795775722841993349
+ ],
+ "p1_integration/instances/test/test_00_bar.npz": [
+  11670,
+  1795775730854329803
+ ],
+ "p1_integration/instances/test/test_01_bar.npz": [
+  11670,
+  1795775747795994653
+ ],
+ "p1_integration/instances/test/test_02_bar.npz": [
+  11670,
+  1795775768948920136
+ ],
+ "p1_integration/instances/test/test_03_bar.npz": [
+  11666,
+  1795775780848800480
+ ],
+ "p1_integration/instances/test/test_04_bar.npz": [
+  11670,
+  1795775788264387666
+ ],
+ "p1_integration/instances/test/test_05_random1d.npz": [
+  104774,
+  1795775788318388408
+ ],
+ "p1_integration/instances/test/test_06_random1d.npz": [
+  71018,
+  1795775788365601202
+ ],
+ "p1_integration/instances/test/test_07_random1d.npz": [
+  137622,
+  1795775788456390304
+ ],
+ "p1_integration/instances/test/test_08_random1d.npz": [
+  3222,
+  1795775788464390414
+ ],
+ "p1_integration/instances/test/test_09_random1d.npz": [
+  402754,
+  1795775788606392364
+ ],
+ "p1_integration/instances_new/references_val.json": [
+  372,
+  1795777934574724536
+ ],
+ "p1_integration/instances_new/val/val_00_bar.npz": [
+  11670,
+  1795777530274818089
+ ],
+ "p1_integration/instances_new/val/val_01_bar.npz": [
+  11670,
+  1795777535495426059
+ ],
+ "p1_integration/instances_new/val/val_02_bar.npz": [
+  11670,
+  1795777537327892651
+ ],
+ "p1_integration/instances_new/val/val_03_random1d.npz": [
+  71022,
+  1795777537865458628
+ ],
+ "p1_integration/instances_new/val/val_04_random1d.npz": [
+  20586,
+  1795777538121757375
+ ],
+ "p1_integration/instances_new/val/val_05_random1d.npz": [
+  5014,
+  1795777538206267375
+ ],
+ "p1_integration/instances_new/val/val_06_plate.npz": [
+  236916,
+  1795777600649321443
+ ],
+ "p1_integration/instances_new/val/val_07_plate.npz": [
+  219212,
+  1795777622591116924
+ ],
+ "p1_integration/instances_new/val/val_08_plate.npz": [
+  533836,
+  1795777783380401092
+ ],
+ "p1_integration/instances_new/val/val_09_plate.npz": [
+  137076,
+  1795777934573930276
+ ],
+ "p2_ct/instances_v2/references_train.json": [
+  1614,
+  1795778533437911564
+ ],
+ "p2_ct/instances_v2/references_val.json": [
+  1584,
+  1795778839165103651
+ ],
+ "p2_ct/instances_v2/train/_warmup.npz": [
+  2548,
+  1795778373726236871
+ ],
+ "p2_ct/instances_v2/train/train_00_32.npz": [
+  8692,
+  1795778373976033230
+ ],
+ "p2_ct/instances_v2/train/train_01_32.npz": [
+  8692,
+  1795778374930605519
+ ],
+ "p2_ct/instances_v2/train/train_02_64.npz": [
+  33268,
+  1795778376388568880
+ ],
+ "p2_ct/instances_v2/train/train_03_64.npz": [
+  33268,
+  1795778383126304036
+ ],
+ "p2_ct/instances_v2/train/train_04_128.npz": [
+  131572,
+  1795778393242313683
+ ],
+ "p2_ct/instances_v2/train/train_05_128.npz": [
+  131572,
+  1795778458164345383
+ ],
+ "p2_ct/instances_v2/val/_warmup.npz": [
+  2548,
+  1795778533460555137
+ ],
+ "p2_ct/instances_v2/val/val_00_64.npz": [
+  33268,
+  1795778534171802974
+ ],
+ "p2_ct/instances_v2/val/val_01_64.npz": [
+  33268,
+  1795778542115192747
+ ],
+ "p2_ct/instances_v2/val/val_02_128.npz": [
+  131572,
+  1795778552384883712
+ ],
+ "p2_ct/instances_v2/val/val_03_128.npz": [
+  131572,
+  1795778619360619821
+ ],
+ "p2_ct/instances_v2/val/val_04_128.npz": [
+  131572,
+  1795778696148328876
+ ],
+ "p2_ct/instances_v2/val/val_05_128.npz": [
+  131572,
+  1795778770126059035
+ ],
+ "p2_ct/instances_v2/references_test.json": [
+  2136,
+  1795779255874898498
+ ],
+ "p2_ct/instances_v2/test/_warmup.npz": [
+  2548,
+  1795778839184614966
+ ],
+ "p2_ct/instances_v2/test/test_00_128.npz": [
+  131572,
+  1795778842386908506
+ ],
+ "p2_ct/instances_v2/test/test_01_128.npz": [
+  131572,
+  1795778910682998657
+ ],
+ "p2_ct/instances_v2/test/test_02_256.npz": [
+  524788,
+  1795778990961900702
+ ],
+ "p2_ct/instances_v2/test/test_03_256.npz": [
+  524788,
+  1795779006901978350
+ ],
+ "p2_ct/instances_v2/test/test_04_256.npz": [
+  524788,
+  1795779023953928242
+ ],
+ "p2_ct/instances_v2/test/test_05_256.npz": [
+  524788,
+  1795779040256187005
+ ],
+ "p2_ct/instances_v2/test/test_06_512.npz": [
+  2097652,
+  1795779148824295855
+ ],
+ "p2_ct/instances_v2/test/test_07_512.npz": [
+  2097652,
+  1795779255865780386
+ ]
+}

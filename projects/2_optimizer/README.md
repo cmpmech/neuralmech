@@ -13,6 +13,10 @@ Worked examples for **Chapter 2 (Fundamental Machine Learning)**, covering both 
   Adam on the multimodal Ackley function, trapped in a local minimum
 - `adam_from_scratch.py`
   Adam implemented from scratch on a 1D quartic
+- `adam_scale_invariance.py`
+  Adam versus steepest descent on a quartic whose gradient components are rescaled
+- `adam_scale_invariance_2d.py`
+  the same on a 2D quartic: optimization paths and step directions for two scalings
 - `lbfgs_from_scratch.py`
   L-BFGS two-loop recursion implemented from scratch on a 1D quartic
 - `param_search.py`

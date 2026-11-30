@@ -1,0 +1,10 @@
+{
+ "p1_integration": {
+  "host": "puwo9573@deib-ws01.bauing.uni-weimar.de",
+  "root": "/mnt/2/puwo9573/puwo9573/algorithm_discovery-8843bea2"
+ },
+ "p2_ct": {
+  "host": "puwo9573@deib-ws03.bauing.uni-weimar.de",
+  "root": "/home/puwo9573/remote-distribution/puwo9573/algorithm_discovery-8843bea2"
+ }
+}

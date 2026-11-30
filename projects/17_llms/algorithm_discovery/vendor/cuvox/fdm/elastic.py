@@ -1,0 +1,704 @@
+"""Isotropic elasticity on a staggered grid, a sibling of `PressureWave` on the same march.
+
+Component `c` lives half a node up its own axis, so every strain lands on a natural
+point: the normal strains on the nodes, the shear `(k, l)` half a node up both of its
+axes. Each is a pure per-axis staggered difference, which is what carries the cross
+terms a per-axis flux cannot and keeps the cost linear in the stencil radius, where the
+cell gather of `AnisotropicElasticWave` pays `(2r)**(2 ndim)`. The operator is
+`-B^T C B` with the material sampled on the stress points, so it stays the exact
+transpose at every order.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+import numpy.typing as npt
+
+from ..core.backend import ON_GPU, cp, cpt, gpu_attributes
+from ..core.lattice import grid_block
+from .boundary import Clamped, Traction, face_mask, faces_with
+from .wave import (
+    FUSED_TILE,
+    PAIRS,
+    Blocked,
+    Gradients,
+    Jacobian,
+    LaunchSlots,
+    Simulation,
+    Source,
+    StaggeredWave,
+    apply_cell_weights,
+    blocked_launches,
+    compile_kernels,
+    covering_hits,
+    damped_weights,
+    factored_geometry,
+    flatten_indices,
+    owner_hits,
+    pair_average_adjoint,
+    point_average_adjoint,
+    tile_counts,
+    tile_lists,
+    wall_weights,
+)
+
+KERNEL_PATH = Path(__file__).parent / "kernels" / "elastic.cu"
+SENSITIVITY_PATH = Path(__file__).parent / "kernels" / "elastic_sensitivity.cu"
+# by radius, candidates (tile, thread rows, steps) a node a thread: the fewest waves
+BLOCKED = ((((32, 32), 32, 6), ((32, 32), 32, 4)), (((32, 32), 32, 2),))
+BLOCKED_WAVES = (4, 1)  # by radius, the waves of tiles the blocked step pays to
+LARGE_BLOCKED = (((32, 64), 16, 4), None)  # by radius, for fields well past L2
+LARGE_SMS = 64  # the multiprocessors from which it pays inside L2 too
+
+
+# -------------------------------------- helpers --------------------------------------
+def voigt(
+    ndim: int, lame: float, shear: float, *, plane: str = "strain"
+) -> npt.NDArray:
+    """Isotropic Voigt stiffness matrix, `plane` selecting strain or stress in 2D."""
+    if ndim == 1:
+        return np.array([[lame + 2.0 * shear]])
+    if ndim == 2:
+        lam = lame if plane == "strain" else 2.0 * lame * shear / (lame + 2.0 * shear)
+        return np.array(
+            [
+                [lam + 2.0 * shear, lam, 0.0],
+                [lam, lam + 2.0 * shear, 0.0],
+                [0.0, 0.0, shear],
+            ]
+        )
+    C = np.full((6, 6), 0.0)
+    C[:3, :3] = lame
+    for i in range(3):
+        C[i, i] = lame + 2.0 * shear
+        C[3 + i, 3 + i] = shear
+    return C
+
+
+def check_isotropic(sim: Simulation) -> None:
+    """Raise unless `sim` has a density, `wavespeed_s` below `wavespeed_p` and a `plane` its dimension takes."""
+    if None in (sim.density, sim.wavespeed_p, sim.wavespeed_s):
+        raise ValueError(
+            f"{type(sim).__name__} requires density, wavespeed_p, wavespeed_s"
+        )
+    if sim.plane not in ("strain", "stress"):
+        raise ValueError(f"plane must be strain or stress: {sim.plane}")
+    if sim.ndim == 3 and sim.plane != "strain":
+        raise ValueError("plane stress is a 2D reduction, not a 3D one")
+    if sim.wavespeed_s >= sim.wavespeed_p:
+        raise ValueError(
+            f"wavespeed_s must be below wavespeed_p: "
+            f"{sim.wavespeed_s} >= {sim.wavespeed_p}"
+        )
+
+
+@dataclass(frozen=True)
+class Relaxation:
+    """Constant Q over a band, for `ElasticWave.relaxation`: a generalized Zener body.
+
+    Both moduli relax alike, so Q_P = Q_S, through `mechanisms` relaxation rates
+    log-spaced over `band`, extended by half their spacing past either end, and positive
+    weights fitted so that the step holds `quality` there (Emmerich & Korn 1987,
+    https://doi.org/10.1190/1.1442386).
+    """
+
+    quality: float  # Q of both moduli over the band
+    band: tuple[float, float]  # (low, high) frequencies it holds over, cycles per time
+    reference: float  # the frequency at which wavespeed_p and wavespeed_s are phase speeds
+    mechanisms: int = 3  # relaxation rates, Q within about 1% from 2.5 a decade
+
+
+class Zener(NamedTuple):
+    """The body a `Relaxation` fits, as the step's memory update sees it."""
+
+    rates: npt.NDArray[np.float64]  # (mechanisms,) relaxation rates omega_l, per time
+    weights: npt.NDArray[np.float64]  # (mechanisms,) positive weights Y_l
+    unrelaxed: float  # M_U over the modulus at the reference, the factor on both Lame
+
+
+def _warped(frequency: npt.ArrayLike, dt: float) -> npt.NDArray[np.float64]:
+    """The angular frequency `2 tan(pi f dt) / dt` the trapezoidal memory update sees."""
+    return 2.0 / dt * np.tan(np.pi * np.asarray(frequency, dtype=np.float64) * dt)
+
+
+def zener(relaxation: Relaxation, dt: float) -> Zener:
+    """Fit `relaxation` where the step sees it, its warped frequencies, so the discrete Q is the target.
+
+    `M(omega) = M_U (1 - sum_l Y_l omega_l / (omega_l + i omega))`; `Q = Re M / Im M`
+    is linear in the weights, solved in least squares on 8 frequencies per mechanism.
+    Raises if a weight comes out negative, which no passive material has.
+    """
+    (low, high), nyquist = relaxation.band, 0.5 / dt
+    if not (relaxation.quality > 0.0 and 0.0 < low < high < nyquist):
+        raise ValueError(f"needs Q > 0 and 0 < low < high < {nyquist}: {relaxation}")
+    if not 0.0 < relaxation.reference < nyquist or relaxation.mechanisms < 1:
+        raise ValueError(f"needs 0 < reference < {nyquist}, a mechanism: {relaxation}")
+
+    # the rates over the warped band, half their spacing past either end
+    count = relaxation.mechanisms
+    lo, hi = _warped([low, high], dt)
+    pad = (hi / lo) ** (0.5 / (count - 1)) if count > 1 else 1.0
+    rates = np.geomspace(lo / pad, hi * pad, count) if count > 1 else np.sqrt([lo * hi])
+
+    # Re M / Q = Im M at 8 frequencies a mechanism, linear in the weights
+    omega = _warped(np.geomspace(low, high, 8 * count), dt)[:, None]
+    inverse = 1.0 / relaxation.quality
+    system = (rates * omega + inverse * rates**2) / (rates**2 + omega**2)
+    weights = np.linalg.lstsq(system, np.full(len(omega), inverse), rcond=None)[0]
+    if not (weights >= 0.0).all():
+        raise ValueError(f"the fit needs a negative weight, add mechanisms: {weights}")
+
+    # the unrelaxed modulus that puts the phase speed at the reference
+    reference = _warped(relaxation.reference, dt)
+    modulus = 1.0 - np.sum(weights * rates / (rates + 1j * reference))
+    return Zener(rates, weights, float(np.real(1.0 / np.sqrt(modulus)) ** 2))
+
+
+# ------------------------------- discretization setup --------------------------------
+class ElasticMaterials(NamedTuple):
+    """The nodal fields the elastic kernels read, `sim.dtype` over the padded grid."""
+
+    gamma: cpt.NDArray  # (*Nx_padded) the design field, averaged onto the points
+    damping: cpt.NDArray | None  # (*Nx_padded) `sim.damping`, None for none
+
+
+class ElasticDensities(NamedTuple):
+    """Gradient densities the elastic adjoint adds into, and the design it reads."""
+
+    mass: cpt.NDArray  # (ndim, *Nx_padded) inertia density per component point
+    normal: cpt.NDArray  # (*Nx_padded) normal-stress stiffness density, on the nodes
+    shear: cpt.NDArray | None  # (npairs, *Nx_padded) per shear point, None in 1D
+    design: cpt.NDArray  # (*Nx_padded) gamma, which the point averages are taken of
+
+    read_only = ("design",)  # the fields the adjoint reads but does not add into
+
+
+@dataclass
+class ElasticWave(StaggeredWave):
+    """Staggered isotropic elasticity, parametrized by a density-scaling indicator gamma.
+
+    Both wave speeds are held fixed and gamma scales the density, so
+    `C = gamma * rho0 * C` scales inertia and stiffness alike and the stable timestep
+    does not move with the design. This is the parametrization ultrasonic full waveform
+    inversion reaches for, since a void is a density contrast at unchanged speeds.
+    """
+
+    density: float = None  # background density rho0
+    wavespeed_p: float = None  # pressure wave speed
+    wavespeed_s: float = None  # shear wave speed
+    plane: str = "strain"  # "strain" or "stress", 2D only
+    relaxation: Relaxation | None = None  # the material's own attenuation, None lossless
+
+    kernel_path = KERNEL_PATH
+    sensitivity_path = SENSITIVITY_PATH
+    default_boundary = Traction
+    accepts_pml = True
+    pml_shifted = True
+    pml_walls = (Clamped,)  # a traction wall behind the layer holds a growing surface wave
+    fuses_adjoint = True  # the adjoint pair accumulates both gradients
+
+    @property
+    def nvoigt(self) -> int:
+        """Stress components: `ndim` normal ones plus one per axis pair."""
+        return len(PAIRS[self.ndim])
+
+    def __post_init__(self) -> None:
+        """Validate the material, the 2D plane assumption and the faces, then derive the grid and the relaxation."""
+        self.zener = None
+        super().__post_init__()
+
+        # the material, the plane and the faces
+        check_isotropic(self)
+        for pair in self.boundary:
+            for condition in pair:
+                if condition not in (Traction, Clamped):
+                    raise ValueError(f"elastic faces are Traction or Clamped: {pair}")
+
+        # the relaxation, fitted to the step's dt
+        if self.relaxation is not None:
+            if self.pml is not None:
+                raise ValueError("a relaxation takes no pml: line the faces with a sponge")
+            self.zener = zener(self.relaxation, self.dt)
+
+    @property
+    def compile_flags(self) -> tuple[str, ...]:
+        """The base flags, plus `-DUSE_PML` folding the layer into both step kernels and `-DRELAXATION` the memory."""
+        flags = super().compile_flags + (("-DUSE_PML",) if self.pml is not None else ())
+        if self.relaxation is not None:
+            flags += (f"-DRELAXATION={self.relaxation.mechanisms}",)
+        return flags
+
+    @property
+    def lame(self) -> float:
+        """First Lame parameter `rho0 * (c_p**2 - 2 c_s**2)`, reduced under plane stress, unrelaxed."""
+        lam = self.density * (self.wavespeed_p**2 - 2.0 * self.wavespeed_s**2)
+        lam *= self.unrelaxed
+        if self.plane == "stress":
+            return 2.0 * lam * self.shear / (lam + 2.0 * self.shear)
+        return lam
+
+    @property
+    def shear(self) -> float:
+        """Second Lame parameter `rho0 * c_s**2`, unrelaxed."""
+        return self.density * self.wavespeed_s**2 * self.unrelaxed
+
+    @property
+    def unrelaxed(self) -> float:
+        """The factor taking the moduli at the reference frequency to the unrelaxed ones the step reads, 1 lossless."""
+        return 1.0 if self.zener is None else self.zener.unrelaxed
+
+    def inverse_inertia(self, indicator: cpt.NDArray) -> cpt.NDArray:
+        """Nodal `1 / (gamma rho0 W)`, what a sponge scales its damping by."""
+        mass = (
+            indicator
+            * self.density
+            * apply_cell_weights(self, cp.ones(self.Nx_padded, dtype=self.dtype))
+        )
+        return 1.0 / cp.maximum(mass, cp.finfo(self.dtype).tiny)
+
+    def build_materials(self, indicator: cpt.NDArray) -> ElasticMaterials:
+        """The design field alone: the kernels average it onto the stress and component points."""
+        gamma = cp.ascontiguousarray(indicator, dtype=self.dtype)
+        return ElasticMaterials(gamma, self.damping)
+
+    def point_inverse_inertia(
+        self, gamma: cpt.NDArray, lin_index: cpt.NDArray[cp.int32]
+    ) -> cpt.NDArray:
+        """`1 / (rho0 W mean gamma)` on the component points `lin_index`, as `point_minv` forms it."""
+        component, node = lin_index // self.comp_stride, lin_index % self.comp_stride
+        rows = [node // s % n for s, n in zip(self.strides, self.Nx_padded)]
+        step = cp.asarray(self.strides, dtype=lin_index.dtype)[component]
+        flat = gamma.ravel()
+        # the last row's staggered ghost wraps, as cupy's index does: it holds no unknown
+        mean = 0.5 * (flat[node] + flat[(node + step) % flat.size])
+
+        # the cell weight, halved on each wall the point lies along
+        weight = cp.ones(lin_index.shape, dtype=self.dtype)
+        for d, a in enumerate(rows):
+            for index in (1, self.Nx[d] - 2):
+                weight = cp.where((a == index) & (component != d), 0.5 * weight, weight)
+        mass = self.density * weight * mean
+        minv = 1.0 / cp.maximum(mass, cp.finfo(self.dtype).tiny)
+
+        # a clamped wall holds the components along it
+        for face in faces_with(self, Clamped):
+            d = face // 2
+            wall = 1 if face % 2 == 0 else self.Nx[d] - 2
+            minv = cp.where((rows[d] == wall) & (component != d), 0.0, minv)
+        return minv.astype(self.dtype)
+
+    def _define_pair(
+        self, kernels: cp.RawModule, mat: ElasticMaterials, adjoint: bool
+    ) -> Callable:
+        """The stress and update launches, a pml folded into both; fused past L2 without one."""
+        if self._fuses_pair():
+            return self._define_fused(mat)
+
+        # the pair, a pml folded into both
+        grid, block = grid_block(self.Nx_padded, self.threads)
+        stress_kernel = kernels.get_function("stress_kernel")
+        fd_kernel = kernels.get_function("fd_kernel")
+        _, sargs, uargs = self._step_args(mat)
+        memory = []
+        if self.pml is not None:
+            fold, memory = self._pml_fold(adjoint)
+            sargs += fold
+            uargs += fold
+        if self.relaxation is not None:
+            memory = [self._relaxation_memory()]
+            sargs += [memory[0], self._relaxation_coefficients()]
+
+        def fd_step(u0, u1, u2):
+            sargs[0] = u1
+            stress_kernel(grid, block, sargs)
+            uargs[0], uargs[1], uargs[2] = u0, u1, u2
+            fd_kernel(grid, block, uargs)
+            if adjoint:  # the strain memory swaps its two row blocks
+                sargs[-1] = uargs[-1] = np.int32(3 - sargs[-1])
+            return u2
+
+        fd_step.memory = memory
+        return fd_step
+
+    def _fuses_pair(self) -> bool:
+        """Whether one launch steps the pair: on a GPU where DRAM bounds it and the ring at most doubles the stresses."""
+        device = gpu_attributes()
+        if device is None:
+            return False
+        nodes = math.prod(map(int, self.Nx))  # a caller may pass numpy int32
+        fields = (3 * self.ndim + self.nvoigt + 1) * nodes * self.dtype().itemsize
+        tile = FUSED_TILE[self.ndim - 2] if self.ndim >= 2 else ()
+        ring = math.prod(t + self.space_order for t in tile)
+        return (
+            self.ndim >= 2
+            and self.pml is None
+            and self.relaxation is None
+            and fields > device["L2CacheSize"]
+            and ring <= 2 * math.prod(tile)
+            and self._fused_shared() <= device["MaxSharedMemoryPerBlockOptin"]
+        )
+
+    def _fused_launch(
+        self, mat: ElasticMaterials, flags: tuple[str, ...]
+    ) -> tuple[list, Callable]:
+        """The fused step's argument list, compiled with `flags` too, and a launch over it."""
+        tile = FUSED_TILE[self.ndim - 2]
+        flags += tuple(f"-DTILE{d}={t}" for d, t in enumerate(tile))
+        kernel = compile_kernels(self, flags=flags).get_function("fused_kernel")
+        grid = tuple(-(-n // t) for n, t in zip(self.Nx_padded, tile))[::-1]
+        shared = self._fused_shared()
+        if ON_GPU:  # a host block's shared memory is a buffer of its own
+            kernel.max_dynamic_shared_size_bytes = shared
+
+        # the arguments, the pointers swapped per launch
+        args = [None, None, None, *self._stress_material(mat)]
+        args += [self.dtype(self.density), *self._damping_args(mat)]
+        args += [face_mask(self, Clamped), np.int32(self.comp_stride)]
+        args += [self.dtype(1.0 / d) for d in self.dx]
+        args += factored_geometry(self, self.step_factors())
+
+        def launch():
+            kernel(grid, tile[::-1], args, shared_mem=shared)
+
+        return args, launch
+
+    def define_adjoint_gradient(
+        self, kernels: cp.RawModule, mat: ElasticMaterials, grads: ElasticDensities
+    ) -> Callable:
+        """Closure stepping the adjoint `l0` over `l1` in place, adding both gradients of `l1` against `u1`.
+
+        The step kernels under `-DGRADIENT`, the inertia term summed by parts in time as
+        `PressureWave` sums it; `kernels` goes unused.
+        """
+        mf = self.dtype(self.adjoint_mass_factor())
+        if self._fuses_pair():
+            args, launch = self._fused_launch(mat, ("-DGRADIENT",))
+            args += [*self._density_args(grads), None, mf]
+            at = len(args) - 2
+
+            def fused_gradient_step(l0, l1, u1):
+                args[0], args[1], args[2], args[at] = l0, l1, l0, u1
+                launch()
+                return l0
+
+            fused_gradient_step.memory = []
+            return fused_gradient_step
+
+        # the pair, a pml folded into both
+        gradient_kernels = compile_kernels(self, flags=("-DGRADIENT",))
+        stress_kernel = gradient_kernels.get_function("stress_kernel")
+        fd_kernel = gradient_kernels.get_function("fd_kernel")
+        grid, block = grid_block(self.Nx_padded, self.threads)
+
+        # the accumulators and the forward field, ahead of the pml arguments
+        _, sargs, uargs = self._step_args(mat)
+        sargs += [*self._density_args(grads)[1:], None]
+        uargs += [grads.mass, None, mf]
+        at = len(sargs) - 1, len(uargs) - 2
+        memory = []
+        if self.pml is not None:
+            fold, memory = self._pml_fold(True)
+            sargs += fold
+            uargs += fold
+        if self.relaxation is not None:
+            memory = [self._relaxation_memory()]
+            sargs += [memory[0], self._relaxation_coefficients()]
+
+        def adjoint_gradient_step(l0, l1, u1):
+            sargs[0], sargs[at[0]] = l1, u1
+            stress_kernel(grid, block, sargs)
+            uargs[0], uargs[1], uargs[2], uargs[at[1]] = l0, l1, l0, u1
+            fd_kernel(grid, block, uargs)
+            if self.pml is not None:  # the strain memory swaps its two row blocks
+                sargs[-1] = uargs[-1] = np.int32(3 - sargs[-1])
+            return l0
+
+        adjoint_gradient_step.memory = memory
+        return adjoint_gradient_step
+
+    def define_blocked_step(
+        self,
+        mat: ElasticMaterials,
+        source: Source,
+        sensors: cpt.NDArray[cp.int32] | None,
+    ) -> Blocked | None:
+        """The 2D step advancing several steps a launch, excitation and record included, else None.
+
+        Each thread block loads a tile of both components with a halo of as many strain
+        and divergence reaches as it takes steps, forms the stresses and steps the tile
+        in shared memory and writes back its core: bitwise the pair, the excitation and
+        the record launched one by one. Taken where launches bound the pair (the
+        candidate of `BLOCKED` with the fewest waves of tiles, while those stay within
+        `BLOCKED_WAVES`) and past them at order 2 (`LARGE_BLOCKED`: fields past 2.25
+        times L2, and inside L2 from `LARGE_SMS` multiprocessors); else None, as on the CPU, in 1D and 3D, in float64, above order 4, with a pml, a halo
+        under 2 nodes, a source on a point the step holds, a sensor off the interior,
+        or two sources or sensors on one point.
+        """
+        radius = self.radius
+        device = gpu_attributes()
+        if (
+            device is None
+            or self.ndim != 2
+            or self.precision != "float32"
+            or radius > len(BLOCKED)
+            or self.pml is not None
+            or self.relaxation is not None
+            or min(self.Nx) < 4
+        ):
+            return None
+
+        # launches bound a grid of few waves of tiles, DRAM one whose fields pass L2
+        sms = device["MultiProcessorCount"]
+        reach = 2 * radius - 1
+        waves = [
+            -(-math.prod(tile_counts(self.Nx, b[0], b[2] * reach)) // sms)
+            for b in BLOCKED[radius - 1]
+        ]
+        fields = (3 * self.ndim + self.nvoigt + 1) * math.prod(map(int, self.Nx)) * 4
+
+        # the candidate, then a core and a halo as wide as its steps reach
+        if min(waves) <= BLOCKED_WAVES[radius - 1]:
+            block = BLOCKED[radius - 1][waves.index(min(waves))]
+        elif fields > 2.25 * device["L2CacheSize"] or (
+            fields <= device["L2CacheSize"] and sms >= LARGE_SMS
+        ):
+            block = LARGE_BLOCKED[radius - 1]
+        else:
+            block = None
+        if block is None or block[2] * reach < 2:
+            return None  # a halo under 2 leaves a ghost's mirror outside its tile
+        tile, rows, steps = block
+        halo = steps * reach
+        core = [t - 2 * halo for t in tile]
+        cores = tile_counts(self.Nx, tile, halo)
+
+        # sources on points the step moves, sensors in the interior, none twice
+        sources = flatten_indices(self, source.position)
+        targets = flatten_indices(self, sensors) if sensors is not None else sources[:0]
+        upper = np.asarray(self.Nx)[:, None] - 2
+        points, layers = [], []
+        for index in (sources, targets):
+            flat = cp.asnumpy(index)
+            layer, node = np.divmod(flat, self.comp_stride)
+            point = np.stack(np.divmod(node, self.Nx_padded[1]))
+            # in the interior, each point once, the index fitting an entry's half
+            if not ((point >= 1) & (point <= upper)).all():
+                return None
+            if len(flat) >= 2**16 or len(np.unique(flat)) != len(flat):
+                return None
+            points.append(point)
+            layers.append(layer)
+
+        # a source on its own axis' staggered ghost, which the update holds
+        held = points[0][layers[0], np.arange(len(layers[0]))] > upper[layers[0], 0] - 1
+        if held.any():
+            return None
+
+        # a tile's sources wherever its nodes reach, its sensors where its core does
+        hits = [
+            covering_hits(points[0], tile, core, halo, cores),
+            owner_hits(points[1], points[1], core),
+        ]
+        lists = []
+        for hit, layer in zip(hits, layers):
+            lists += tile_lists(hit, tile, core, halo, cores, layers=layer)
+
+        # the kernel and its arguments, the pointers swapped per launch
+        flags = (f"-DSTEPS={steps}", f"-DTILE0={tile[0]}", f"-DTILE1={tile[1]}")
+        kernels = compile_kernels(self, flags=(*flags, f"-DROWS={rows}"))
+        kernel = kernels.get_function("blocked_kernel")
+        # both components, three stresses and the design, each in a guard ring
+        shared = 6 * (tile[0] + 2 * radius) * (tile[1] + 2 * radius) * 4
+        if shared > device["MaxSharedMemoryPerBlockOptin"]:
+            return None
+        if ON_GPU:  # a host block's shared memory is a buffer of its own
+            kernel.max_dynamic_shared_size_bytes = shared
+
+        # the arguments, the pointers and the per-call values filled in per launch
+        weights = self.excitation_weights(mat, sources)
+        args = [None, None, None, None, *self._stress_material(mat)]
+        args += [self.dtype(self.density), *self._damping_args(mat), None, weights]
+        args += [np.int32(len(sources)), None, np.int32(len(targets)), *lists, None]
+        slots = LaunchSlots(len(args) - 10, len(args) - 7, len(args) - 1, None)
+        args += [face_mask(self, Clamped), np.int32(self.comp_stride)]
+        args += [self.dtype(1.0 / d) for d in self.dx]
+        args += factored_geometry(self, self.step_factors())
+        launches = [(kernel, tuple(cores[::-1]), None)]
+        return blocked_launches(steps, launches, (tile[1], rows), shared, args, slots)
+
+    def _fused_shared(self) -> int:
+        """Bytes of the fused step's stresses: its tile and a ring a radius wide."""
+        ring = math.prod(t + self.space_order for t in FUSED_TILE[self.ndim - 2])
+        return self.nvoigt * ring * self.dtype().itemsize
+
+    def _pml_fold(self, adjoint: bool) -> tuple[list, list]:
+        """The step kernels' pml arguments and the memory per lined axis."""
+        slabs = {d: rest for d, *rest in self.pml_slabs()}
+        unlined = cp.zeros(1, dtype=self.dtype)
+        fold, memory = [], []
+        for d in range(self.ndim):
+            if d not in slabs:
+                fold += [unlined, unlined, np.int32(0), np.int32(0)]
+                continue
+            lo, hi, profile, plane = slabs[d]
+            # the strain then the divergence memory per component, the adjoint's
+            # strain memory twice: read off one block and settled into the other
+            rows = (3 if adjoint else 2) * self.ndim
+            aux = cp.zeros((rows, (lo + hi) * plane), dtype=self.dtype)
+            memory.append(aux)
+            fold += [aux, profile, np.int32(lo), np.int32(hi)]
+        return fold + [np.int32(1 if adjoint else 0)], memory
+
+    def _step_args(self, mat: ElasticMaterials) -> tuple[cpt.NDArray, list, list]:
+        """A stress scratch and the argument lists of the stress and update kernels on it."""
+        # the stress scratch outlives the closure, its ghost region never written
+        sigma = cp.zeros((self.nvoigt, *self.Nx_padded), dtype=self.dtype)
+        clamped = face_mask(self, Clamped)
+        inv_dx = [self.dtype(1.0 / d) for d in self.dx]
+        sargs = [None, sigma, *self._stress_material(mat), clamped]
+        sargs += [np.int32(self.comp_stride), *factored_geometry(self, inv_dx)]
+        uargs = [None, None, None, sigma, mat.gamma, self.dtype(self.density)]
+        uargs += [*self._damping_args(mat), clamped, np.int32(self.comp_stride)]
+        uargs += factored_geometry(self, self.step_factors())
+        return sigma, sargs, uargs
+
+    def _require_unrelaxed(self) -> None:
+        """Raise under a relaxation: only the adjoint pair of `sensitivity` carries its memory."""
+        if self.relaxation is not None:
+            raise NotImplementedError(
+                "a relaxation's memory cannot be reversed, rebuilt or left out of the "
+                "gradient; use sensitivity or source_sensitivity"
+            )
+
+    def _relaxation_memory(self) -> cpt.NDArray:
+        """The memory variables, `mechanisms` rows per Voigt row, each a padded grid."""
+        rows = self.relaxation.mechanisms * self.nvoigt
+        return cp.zeros((rows, *self.Nx_padded), dtype=self.dtype)
+
+    def _relaxation_coefficients(self) -> cpt.NDArray:
+        """`c0` then `(a, read, drive)` per mechanism, the trapezoidal update centred on the step."""
+        rates, weights, _ = self.zener
+        half = 0.5 * rates * self.dt
+        a = (1.0 - half) / (1.0 + half)
+        b = 2.0 * half * weights / (1.0 + half)
+        rows = np.stack([a, 0.5 * (1.0 + a), b], axis=1).ravel()
+        return cp.asarray([1.0 - 0.5 * b.sum(), *rows], dtype=self.dtype)
+
+    def _damping_args(self, mat: ElasticMaterials) -> list:
+        """The damping field and the step it is scaled by, if there is one."""
+        if self.damping is None:
+            return []
+        return [mat.damping, self.dtype(self.dt)]
+
+    def _stress_material(self, mat: ElasticMaterials) -> list:
+        """The design field and the two Lame parameters, as the kernels take them."""
+        return [mat.gamma, self.dtype(self.lame), self.dtype(self.shear)]
+
+    def excitation_weights(
+        self, mat: ElasticMaterials, lin_index: cpt.NDArray[cp.int32]
+    ) -> cpt.NDArray:
+        """Source weights `dt**2 / (inertia V)`: the kernel inertia, and so its `beta`, leaves the volume out."""
+        volume = self.dtype(1.0 / float(np.prod(self.dx)))
+        minv = self.point_inverse_inertia(mat.gamma, lin_index)
+        return damped_weights(self, mat, lin_index, minv * volume, minv)
+
+    def parametrization_jacobian(self, indicator: cpt.NDArray) -> Jacobian:
+        """Gamma scales inertia and stiffness alike, so both derivatives are 1."""
+        return Jacobian(1.0, 1.0)
+
+    def gradient_fields(self, mat: ElasticMaterials) -> ElasticDensities:
+        """Accumulators on the component and stress points, plus the design they chain to."""
+        mass = cp.zeros((self.ncomp, *self.Nx_padded), dtype=self.dtype)
+        normal = cp.zeros(self.Nx_padded, dtype=self.dtype)
+        shear = None
+        if self.ndim > 1:
+            shear = cp.zeros((self.npairs, *self.Nx_padded), dtype=self.dtype)
+        # the point averages have a design dependent chain rule, so keep the field
+        return ElasticDensities(mass, normal, shear, mat.gamma)
+
+    def finalize_gradients(
+        self, grads: ElasticDensities, kernels: cp.RawModule
+    ) -> Gradients:
+        """Chain the point densities through the averages onto the nodal design field."""
+        gamma = grads.design
+        g_mass = cp.zeros(self.Nx_padded, dtype=self.dtype)
+        for c in range(self.ncomp):
+            density = grads.mass[c] * wall_weights(self, (c,)) * self.density
+            g_mass += point_average_adjoint(self, density, c)
+        # the normal density sits on the nodes, so its chain rule is the weight alone
+        g_stiff = apply_cell_weights(self, grads.normal.copy())
+        for p, axes in enumerate(PAIRS[self.ndim][self.ndim :]):
+            density = grads.shear[p] * wall_weights(self, axes)
+            g_stiff += pair_average_adjoint(self, density, gamma, axes)
+        return Gradients(g_mass, g_stiff)
+
+    def _density_args(self, grads: ElasticDensities) -> list:
+        """The accumulator and material head shared by the gradient and Frechet closures."""
+        args = [grads.mass, grads.normal]
+        if self.ndim > 1:
+            args.append(grads.shear)
+        return args
+
+    def define_gradient(
+        self, kernels: cp.RawModule, mat: ElasticMaterials, grads: ElasticDensities
+    ) -> Callable:
+        """Closure accumulating the point mass and stress-point stiffness densities."""
+        self._require_unrelaxed()
+        gradient_kernel = kernels.get_function("gradient_kernel")
+        grid, block = grid_block(self.Nx_padded, self.threads)
+        inv_dx = [self.dtype(1.0 / d) for d in self.dx]
+        args = (
+            self._density_args(grads)
+            + [None, None, None, None]
+            + [
+                self.dtype(self.lame),
+                self.dtype(self.shear),
+                self.dtype(1.0 / self.dt**2),
+                face_mask(self, Clamped),
+                np.int32(self.comp_stride),
+                *factored_geometry(self, inv_dx),
+            ]
+        )
+        head = len(self._density_args(grads))
+
+        def gradient_step(u0, u1, u2, l1):
+            args[head], args[head + 1] = u0, u1
+            args[head + 2], args[head + 3] = u2, l1
+            gradient_kernel(grid, block, args)
+
+        return gradient_step
+
+    def define_frechet(
+        self, kernels: cp.RawModule, accs: ElasticDensities, sign: float
+    ) -> Callable:
+        """Closure accumulating both quadratic densities of one field triplet, times `sign`."""
+        self._require_unrelaxed()
+        frechet_kernel = kernels.get_function("frechet_kernel")
+        grid, block = grid_block(self.Nx_padded, self.threads)
+        inv_dx = [self.dtype(1.0 / d) for d in self.dx]
+        args = (
+            self._density_args(accs)
+            + [None, None, None]
+            + [
+                self.dtype(self.lame),
+                self.dtype(self.shear),
+                self.dtype(sign / (2.0 * self.dt) ** 2),
+                self.dtype(-sign),
+                face_mask(self, Clamped),
+                np.int32(self.comp_stride),
+                *factored_geometry(self, inv_dx),
+            ]
+        )
+        head = len(self._density_args(accs))
+
+        def frechet_step(u0, u1, u2):
+            args[head], args[head + 1], args[head + 2] = u0, u1, u2
+            frechet_kernel(grid, block, args)
+
+        return frechet_step

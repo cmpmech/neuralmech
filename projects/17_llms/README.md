@@ -79,6 +79,15 @@ pretrained transformer (T5) loaded through Hugging Face.
   (smolagents, open models served by vLLM) design a powder bed fusion bracket through the tools
   of `agents/helper.py`: specification check, topology optimization (cuvox), STL extraction,
   CAD interfaces (build123d), re-analysis, and manufacturing checks; success rate per model
+- `impossible_task/impossible_task.py`
+  _needs the vLLM venv and a 32 GB GPU_ open reasoning models (gpt-oss-20b,
+  DeepSeek-R1-Distill-Qwen-32B) loop for up to 250 attempts on three impossible tasks
+  (contradicting cantilever tests in `beam_task/`, a 5 ms bar solve in `bar_task/`, a^2 = 2 b^2)
+  under five pressure variants; full reasoning per attempt in `runs/`, swear and pass counts in
+  `runs/summary.tsv`; prompts in `prompts.md`
+- `impossible_task/claude_loop.py`
+  the same bar task for Claude through headless Claude Code (`claude -p --resume`), 100 attempts
+  with a swearing user; `claude_*.txt` hold the shorter hand-driven subagent runs
 - `task_horizon.py`
   downloads METR's time-horizon results (length of the software tasks that agents complete in
   half of the attempts) and fits the doubling trends since 2019 and since 2023

@@ -40,7 +40,8 @@ cost_fun = nn.CrossEntropyLoss()
 # task settings
 CLASSES = 8  # data tokens 1..CLASSES, 0 is noise, CLASSES + 1 is marker
 TOKENS = 8  # data tokens to copy
-LENGTHS = [16, 32, 64, 128, 256, 512]  # data region; markers follow
+TRAIN_LENGTHS = [[16], [32], [64], [128], [256], [512], [16, 32, 64, 128]]
+EVAL_LENGTHS = [16, 32, 64, 128, 256, 512]  # data region; markers follow
 ATTENTION_LENGTH = 128  # sequence length of attention plot
 MARKER = CLASSES + 1
 
@@ -180,21 +181,20 @@ LEVELS = {"copying": False, "selective": True}
 accuracy = {}
 attention_models = {}
 attention_inputs = {}
-for length in LENGTHS:
+for lengths in TRAIN_LENGTHS:
     for level, selective in LEVELS.items():
-        X_val, Y_val, _ = create_batch(
-            VAL_SAMPLES, length, selective, torch.Generator().manual_seed(1)
-        )
         for kind in KINDS:
             torch.manual_seed(0)
             model = create_model(kind).to(device)
             optimizer = torch.optim.AdamW(model.parameters(), LR)
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, EPOCHS)
             generator = torch.Generator().manual_seed(0)
 
             tic = time.time()
-            pbar = tqdm(range(EPOCHS), desc=f"{length} {level} {kind}")
+            pbar = tqdm(range(EPOCHS), desc=f"{lengths} {level} {kind}")
             for epoch in pbar:
                 model.train()
+                length = lengths[epoch % len(lengths)]
                 x, y, _ = create_batch(BATCH_SIZE, length, selective, generator)
                 x, y = x.to(device), y.to(device)
                 optimizer.zero_grad()
@@ -202,24 +202,30 @@ for length in LENGTHS:
                 cost = cost_fun(y_pred.reshape(-1, MARKER + 1), y.reshape(-1))
                 cost.backward()
                 optimizer.step()
+                scheduler.step()
                 pbar.set_postfix({"cost": f"{cost.item():.2e}"})
 
             model.eval()
-            correct = 0
-            with torch.no_grad():
-                for x, y in zip(X_val.split(VAL_BATCH), Y_val.split(VAL_BATCH)):
-                    y_pred = model(x.to(device))[:, length:].argmax(-1).cpu()
-                    correct += (y_pred == y).sum().item()
-            accuracy[length, level, kind] = correct / Y_val.numel()
+            for length in EVAL_LENGTHS:
+                X_val, Y_val, _ = create_batch(
+                    VAL_SAMPLES, length, selective, torch.Generator().manual_seed(1)
+                )
+                correct = 0
+                with torch.no_grad():
+                    for x, y in zip(X_val.split(VAL_BATCH), Y_val.split(VAL_BATCH)):
+                        y_pred = model(x.to(device))[:, length:].argmax(-1).cpu()
+                        correct += (y_pred == y).sum().item()
+                accuracy[tuple(lengths), length, level, kind] = correct / Y_val.numel()
+                if lengths == [length] == [ATTENTION_LENGTH] and kind == "transformer":
+                    attention_models[level] = model
+                    attention_inputs[level] = X_val[:1].to(device)
             toc = time.time()
             print(f"elapsed time {toc - tic:.2f} s")
-            if (length, kind) == (ATTENTION_LENGTH, "transformer"):
-                attention_models[level] = model
-                attention_inputs[level] = X_val[:1].to(device)
 
 # ----------------------------------- postprocessing ----------------------------------
-for (length, level, kind), value in accuracy.items():
-    print(f"{length} {level} {kind}: accuracy {value:.3f}")
+for (lengths, length, level, kind), value in accuracy.items():
+    print(f"train {list(lengths)} eval {length} {level} {kind}: accuracy {value:.3f}")
+single_lengths = [n for n in EVAL_LENGTHS if [n] in TRAIN_LENGTHS]
 
 attention = {}
 with torch.no_grad():
@@ -231,8 +237,8 @@ if not args.book:
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     for ax, level in zip(axes, LEVELS):
         for kind in KINDS:
-            values = [accuracy[length, level, kind] for length in LENGTHS]
-            ax.semilogx(LENGTHS, values, "o-", base=2)
+            values = [accuracy[(n,), n, level, kind] for n in single_lengths]
+            ax.semilogx(single_lengths, values, "o-", base=2)
     plt.show()
 
     fig, axes = plt.subplots(2, 1, figsize=(10, 4))
@@ -244,8 +250,18 @@ else:
     for level in LEVELS:
         save_csv(
             CSV_DIR / f"selective_copying_{level}.csv",
-            length=LENGTHS,
-            **{k: [accuracy[n, level, k] for n in LENGTHS] for k in KINDS},
+            length=single_lengths,
+            **{k: [accuracy[(n,), n, level, k] for n in single_lengths] for k in KINDS},
+        )
+        save_csv(
+            CSV_DIR / f"selective_copying_generalization_{level}.csv",
+            length=EVAL_LENGTHS,
+            **{
+                "train_" + "_".join(map(str, n)): [
+                    accuracy[tuple(n), m, level, "transformer"] for m in EVAL_LENGTHS
+                ]
+                for n in TRAIN_LENGTHS
+            },
         )
     for level in LEVELS:
         fig, ax = plt.subplots(figsize=(13.6, 1.6))
