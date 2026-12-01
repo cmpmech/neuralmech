@@ -6,10 +6,12 @@ import torch
 from matplotlib.colors import LogNorm
 
 from optimization_config import rosenbrock as objective
+from postprocessing import ON_CIVIDIS, save_csv
 
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
 RGB_PDF_DIR = (RESULTS_DIR / "rgb_pdf").resolve()
+CSV_DIR = (RESULTS_DIR / "data").resolve()
 
 torch.manual_seed(0)
 torch.backends.cudnn.deterministic = True
@@ -26,6 +28,9 @@ f, xrange, yrange, guess = (
     objective.guess,
 )
 EPOCHS = 2000
+
+# postprocessing
+PATH_WIDTH = 1.93  # 1.2 pt printed, 4 inch figure shown 6.31 cm wide
 
 
 # ------------------------------------- optimizer -------------------------------------
@@ -65,32 +70,27 @@ trajectories = {
 # ----------------------------------- postprocessing ----------------------------------
 STYLES = [
     ("rmsprop", "w", "-", {"alpha": 0.6}),
-    ("lbfgs", "c", "-", {"marker": "o"}),
+    ("lbfgs", ON_CIVIDIS["cyan"], "-", {}),
     ("adam", "k", ":", {}),
-    ("adagrad", "purple", "--", {}),
-    ("momentum", "r", "--", {}),
-    ("steepest", "b", ":", {}),
+    ("adagrad", ON_CIVIDIS["purple"], "--", {}),
+    ("momentum", ON_CIVIDIS["red"], "--", {}),
+    ("steepest", ON_CIVIDIS["blue"], ":", {}),
 ]
 
 
-def plot(xr, yr, filename, final_markers=False):
+def plot(xr, yr, filename):
     x = torch.linspace(*xr, 100)
     y = torch.linspace(*yr, 100)
     xx, yy = torch.meshgrid(x, y, indexing="ij")
     z = f(torch.stack([xx, yy], dim=0))
 
-    fig, ax = plt.subplots(figsize=(4, 4), dpi=150)
+    fig, ax = plt.subplots(figsize=(4, 4), dpi=400)
     levels = torch.logspace(torch.log10(z.min()), torch.log10(z.max()), 24)
     ax.contourf(xx, yy, z, norm=LogNorm(), levels=levels, cmap="cividis")
 
     for name, color, ls, extra in STYLES:
         t = trajectories[name]
-        ax.plot(t[:, 0], t[:, 1], color=color, linestyle=ls, linewidth=3, ms=4, **extra)
-
-    if final_markers:
-        for name, color in [("adam", "k"), ("momentum", "r")]:
-            t = trajectories[name]
-            ax.plot(t[-1, 0], t[-1, 1], color + "o", linewidth=3, ms=4)
+        ax.plot(t[:, 0], t[:, 1], color=color, ls=ls, linewidth=PATH_WIDTH, **extra)
 
     ax.set_xlim(xx.min(), xx.max())
     ax.set_ylim(yy.min(), yy.max())
@@ -106,4 +106,18 @@ def plot(xr, yr, filename, final_markers=False):
 
 
 plot(xrange, yrange, "rosenbrock.pdf")
-plot((0.8, 1.2), (0.8, 1.2), "rosenbrock_zoomed.pdf", final_markers=True)
+plot((0.8, 1.2), (0.8, 1.2), "rosenbrock_zoomed.pdf")
+
+# -------------------------------- book postprocessing --------------------------------
+if args.book:
+    lbfgs = torch.unique_consecutive(trajectories["lbfgs"], dim=0).numpy()
+    save_csv(CSV_DIR / "rosenbrock_lbfgs.csv", x=lbfgs[:, 0], y=lbfgs[:, 1])
+    adam = trajectories["adam"][-1].numpy()
+    momentum = trajectories["momentum"][-1].numpy()
+    save_csv(
+        CSV_DIR / "rosenbrock_ends.csv",
+        adamx=adam[:1],
+        adamy=adam[1:],
+        momentumx=momentum[:1],
+        momentumy=momentum[1:],
+    )

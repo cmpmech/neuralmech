@@ -133,3 +133,14 @@ BOOK_COLORS = {
     "green": cmyk_to_rgb(0.75, 0.00, 0.95, 0.05),
     "violet": cmyk_to_rgb(0.60, 0.80, 0.00, 0.00),
 }
+
+# hand-picked path colours on cividis landscapes (Figs. 2.20, 3.15); TeX oncividis<name>
+ON_CIVIDIS = {
+    "cyan": "c",
+    "purple": "purple",
+    "red": "r",
+    "blue": "b",
+    "brown": "brown",
+    "salmon": "salmon",
+    "maroon": "maroon",
+}

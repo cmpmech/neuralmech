@@ -34,6 +34,9 @@ RESOLUTION = 800
 ARROW_GRID = torch.arange(0.125, 4, 0.75)  # skips theta_j = 2, where gradient vanishes
 ARROW_LENGTH = 0.55
 
+# postprocessing
+ISOLINE_WIDTH = 1.04  # 0.46 / 0.3 pt printed, 4 inch figure shown 4.51 / 2.94 cm wide
+
 
 def cost(theta, c2):
     f = (theta - 2) ** 4 + (theta - 2) ** 2
@@ -90,11 +93,11 @@ levels = np.geomspace(1e-2, 1.2e3, 49)
 isolines = np.geomspace(3e-2, 1e3, 12)
 
 for c2 in SCALES:
-    fig, ax = plt.subplots(figsize=(4, 4), dpi=RESOLUTION // 4)
+    fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
     z = cost(grid, c2)
     norm = LogNorm(levels[0], levels[-1])
     ax.contourf(theta1, theta2, z, levels, norm=norm, cmap="cividis", extend="both")
-    ax.contour(theta1, theta2, z, levels=isolines, colors="w", linewidths=0.6)
+    ax.contour(theta1, theta2, z, levels=isolines, colors="w", linewidths=ISOLINE_WIDTH)
     ax.set_xlim(LIMITS)
     ax.set_ylim(LIMITS)
     ax.set_aspect("equal")

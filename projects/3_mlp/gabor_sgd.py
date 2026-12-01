@@ -4,7 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from postprocessing import save_csv
+from postprocessing import ON_CIVIDIS, save_csv
 
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
@@ -33,6 +33,9 @@ NOISE = 0.0
 
 # resolution of the sampled loss landscape
 RESOLUTION = 128
+
+# postprocessing
+PATH_WIDTH = 2.78  # 1.2 pt printed, 4 inch figure shown 4.39 cm wide
 
 
 # --------------------------------------- helper --------------------------------------
@@ -98,17 +101,21 @@ history2 = optimize(np.array([-3.1, 10.0]), LR, EPOCHS, BATCH_SIZE)
 history3 = optimize(np.array([2.7, 12.0]), LR, EPOCHS, BATCH_SIZE)
 
 # ----------------------------------- postprocessing ----------------------------------
-fig, ax = plt.subplots(figsize=(4, 4), dpi=150)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
 ax.contourf(a, b, cost_landscape, levels=36, cmap="cividis")
-ax.plot(history0[:, 0], history0[:, 1], "brown", linewidth=2, alpha=0.8)
-ax.plot(history0[0, 0], history0[0, 1], "o", color="brown", ms=8)
-ax.plot(history2[:, 0], history2[:, 1], "salmon", linewidth=2, alpha=0.8)
-ax.plot(history2[0, 0], history2[0, 1], "o", color="salmon", ms=8)
-ax.plot(history3[:, 0], history3[:, 1], "red", linewidth=2, alpha=0.8)
-ax.plot(history3[0, 0], history3[0, 1], "o", color="red", ms=8)
-ax.plot(history1[:, 0], history1[:, 1], "maroon", linewidth=2, alpha=0.8)
-ax.plot(history1[0, 0], history1[0, 1], "o", color="maroon", ms=8)
-ax.plot(0, 16, "ws", ms=8)
+for history, color in [
+    (history0, "brown"),
+    (history2, "salmon"),
+    (history3, "red"),
+    (history1, "maroon"),
+]:
+    ax.plot(
+        history[:, 0],
+        history[:, 1],
+        color=ON_CIVIDIS[color],
+        linewidth=PATH_WIDTH,
+        alpha=0.8,
+    )
 ax.set_xlim(-10, 10)
 ax.set_ylim(0, 20)
 ax.axis("off")

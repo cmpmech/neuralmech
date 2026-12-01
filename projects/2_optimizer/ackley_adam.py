@@ -32,7 +32,7 @@ LR = 0.4
 RESOLUTION = 800
 
 # postprocessing
-PATH_WIDTH = 1.54  # 0.8 pt printed, 4 inch figure shown 5.3 cm wide
+PATH_WIDTH = 1.34  # 1.2 pt printed, 4 inch figure shown 9.11 cm wide
 
 
 # ------------------------------------ optimization -----------------------------------
@@ -61,7 +61,7 @@ y_grid = np.linspace(*yrange, RESOLUTION)
 xx, yy = np.meshgrid(x_grid, y_grid, indexing="ij")
 z = f(np.stack([xx, yy], axis=0))
 
-fig, ax = plt.subplots(figsize=(4, 4), dpi=400)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=600)
 ax.contourf(xx, yy, z, levels=48, cmap="cividis")
 ax.plot(trajectory[:, 0], trajectory[:, 1], "k", linewidth=PATH_WIDTH)
 ax.set_aspect("equal")
