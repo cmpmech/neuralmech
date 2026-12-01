@@ -7,6 +7,8 @@ from sklearn.datasets import make_moons
 from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 
+from postprocessing import BOOK_COLORS
+
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
 RGB_PDF_DIR = (RESULTS_DIR / "rgb_pdf").resolve()
@@ -53,12 +55,14 @@ for n_trees in N_TREES:
 
 # ----------------------------------- postprocessing ----------------------------------
 for n_trees in N_TREES:
-    fig, ax = plt.subplots(figsize=(RESOLUTION / 100, RESOLUTION / 100), dpi=300)
+    fig, ax = plt.subplots(figsize=(RESOLUTION / 100, RESOLUTION / 100), dpi=400)
     ax.contourf(x1g, x2g, predictions[n_trees], alpha=0.3, cmap="seismic_r", levels=1)
     id0 = y == 0
     id1 = y == 1
-    ax.scatter(X[id0, 0], X[id0, 1], c="r", s=10)
-    ax.scatter(X[id1, 0], X[id1, 1], c="b", s=10, marker="s")
+    ax.scatter(X[id0, 0], X[id0, 1], color=BOOK_COLORS["red"], s=10, linewidths=0)
+    ax.scatter(
+        X[id1, 0], X[id1, 1], color=BOOK_COLORS["blue"], s=10, linewidths=0, marker="s"
+    )
     ax.axis("off")
     ax.set_rasterized(True)
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)

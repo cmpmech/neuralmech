@@ -55,6 +55,9 @@ CONTROLS = 51  # hat functions on the top edge, kinks on element edges
 WINDOW = 250.0  # half width of the controlled part of the top edge
 ITERS = 500
 
+# postprocessing
+MELT_WIDTH = 0.72  # 0.4 pt printed, 3.5 inch figure shown 4.93 cm wide
+
 kappa = CONDUCTIVITY / (DENSITY * HEAT_CAPACITY) * 1e6  # um^2/us
 flux_scale = ABSORPTIVITY * 1e10 / (DENSITY * HEAT_CAPACITY)  # MW/cm^2 -> C um/us
 x_controls = np.linspace(CENTER - WINDOW, CENTER + WINDOW, CONTROLS)
@@ -175,10 +178,10 @@ levels = np.linspace(temperatures.min(), temperatures.max(), 64)
 
 figs = []
 for tri, temperature in fields:
-    fig = plt.figure(figsize=(3.5, 3.5 * (VIEW[3] - VIEW[2]) / (VIEW[1] - VIEW[0])), dpi=300)
+    fig = plt.figure(figsize=(3.5, 3.5 * (VIEW[3] - VIEW[2]) / (VIEW[1] - VIEW[0])), dpi=400)
     ax = fig.add_axes([0, 0, 1, 1])
     ax.tricontourf(tri, temperature, levels=levels, cmap="inferno")
-    ax.tricontour(tri, temperature, levels=[T_MELT], colors="w", linewidths=0.8)
+    ax.tricontour(tri, temperature, levels=[T_MELT], colors="w", linewidths=MELT_WIDTH)
     ax.set_xlim(VIEW[0], VIEW[1])
     ax.set_ylim(VIEW[2], VIEW[3])
     ax.axis("off")

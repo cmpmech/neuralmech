@@ -32,6 +32,7 @@ DESIGN = True  # False plays the same clip through free field, as the reference
 SATURATION = 0.2  # fraction of the peak the field colormap runs to
 SOURCE_COLOR = cmyk_to_rgb(0, 0.76, 0.8, 0.2)
 SENSOR_COLOR = cmyk_to_rgb(0.8, 0.44, 0, 0.2)
+TRACE_WIDTH = 1.85  # 0.3 pt printed, 6 inch figure shown 2.5 cm wide
 
 
 # -------------------------------------- helper ---------------------------------------
@@ -39,7 +40,7 @@ def save_trace(t, wave, scale, color, stem):
     fig, ax = plt.subplots(figsize=(6, 2), dpi=100)
     ax.set_ylim(-scale, scale)
     ax.set_xlim(0, t[-1])
-    ax.plot(t, wave, color=color, linewidth=1)
+    ax.plot(t, wave, color=color, linewidth=TRACE_WIDTH)
     ax.axis("off")
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     fig.savefig(RGB_PDF_DIR / f"{stem}.pdf", transparent=True)

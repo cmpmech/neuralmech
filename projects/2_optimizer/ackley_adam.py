@@ -4,11 +4,14 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+
 from optimization_config import ackley as objective
+from postprocessing import save_csv
 
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
 RGB_PDF_DIR = (RESULTS_DIR / "rgb_pdf").resolve()
+CSV_DIR = (RESULTS_DIR / "data").resolve()
 
 torch.manual_seed(0)
 torch.backends.cudnn.deterministic = True
@@ -27,6 +30,9 @@ f, xrange, yrange, guess = (
 EPOCHS = 200
 LR = 0.4
 RESOLUTION = 800
+
+# postprocessing
+PATH_WIDTH = 1.54  # 0.8 pt printed, 4 inch figure shown 5.3 cm wide
 
 
 # ------------------------------------ optimization -----------------------------------
@@ -55,11 +61,9 @@ y_grid = np.linspace(*yrange, RESOLUTION)
 xx, yy = np.meshgrid(x_grid, y_grid, indexing="ij")
 z = f(np.stack([xx, yy], axis=0))
 
-fig, ax = plt.subplots(figsize=(4, 4), dpi=RESOLUTION // 4)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=400)
 ax.contourf(xx, yy, z, levels=48, cmap="cividis")
-ax.plot(trajectory[:, 0], trajectory[:, 1], "k", linewidth=3)
-ax.plot(trajectory[-1, 0], trajectory[-1, 1], "ko", ms=4)
-ax.plot(0, 0, "ws", ms=4)
+ax.plot(trajectory[:, 0], trajectory[:, 1], "k", linewidth=PATH_WIDTH)
 ax.set_aspect("equal")
 ax.axis("off")
 ax.set_rasterized(True)  # avoid contourline artifacts
@@ -70,3 +74,5 @@ if not args.book:
 # -------------------------------- book postprocessing --------------------------------
 else:
     fig.savefig(RGB_PDF_DIR / "ackley_adam.pdf")
+    end = trajectory[-1].numpy()
+    save_csv(CSV_DIR / "ackley_adam_end.csv", x=end[:1], y=end[1:])

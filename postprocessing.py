@@ -123,3 +123,13 @@ def cmyk_to_rgb(c, m, y, k):
     g = (1 - m) * (1 - k)
     b = (1 - y) * (1 - k)
     return (r, g, b)
+
+
+# book concept hues (settings/visualizationsettings.tex) for lines baked into figures
+BOOK_COLORS = {
+    "blue": cmyk_to_rgb(1.00, 0.55, 0.00, 0.00),
+    "red": cmyk_to_rgb(0.00, 0.95, 1.00, 0.00),
+    "orange": cmyk_to_rgb(0.00, 0.50, 1.00, 0.00),
+    "green": cmyk_to_rgb(0.75, 0.00, 0.95, 0.05),
+    "violet": cmyk_to_rgb(0.60, 0.80, 0.00, 0.00),
+}

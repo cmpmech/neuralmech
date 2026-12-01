@@ -94,15 +94,7 @@ for timestep in range(3):
     )
     ax.add_feature(cfeature.COASTLINE, linewidth=0.5, zorder=3)
     ax.add_feature(cfeature.BORDERS, linewidth=0.2, linestyle=":", zorder=3)
-    ax.gridlines(
-        linewidth=0.3,
-        color="gray",
-        alpha=0.7,
-        zorder=4,  # makes gridlines appear above
-        xlocs=range(-180, 181, 5),
-        ylocs=range(-90, 91, 5),
-    )
-    ax.set_rasterization_zorder(3)
+    ax.set_rasterization_zorder(4)  # coastlines too, faint as in earlier png
     fig.patch.set_alpha(0)
     ax.patch.set_alpha(0)
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)

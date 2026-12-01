@@ -38,6 +38,9 @@ cost_fun = nn.MSELoss()
 CHANNELS = [8, 32, 32, 32, 1]
 ACTIVATIONS = [nn.GELU(approximate="tanh") for _ in range(len(CHANNELS) - 2)]
 
+# postprocessing
+MESH_WIDTH = 1.26  # 0.4 pt printed, 5 inch figure shown 4.02 cm wide
+
 # ------------------------------------ prepare data -----------------------------------
 f = lambda x1, x2: torch.sin(FREQUENCY * 2 * torch.pi * x1 * x2)
 
@@ -103,8 +106,8 @@ else:
     def save_tri(field, path):
         fig, ax = plt.subplots(figsize=(5, 10), dpi=200)
         ax.tripcolor(tri, field, shading="gouraud", cmap="Spectral")
-        ax.triplot(tri, color="k", linewidth=1, alpha=0.6)
-        ax.scatter(pos[:, 0], pos[:, 1], color="k", s=5)
+        ax.triplot(tri, color="k", linewidth=MESH_WIDTH)
+        ax.scatter(pos[:, 0], pos[:, 1], color="k", s=10, linewidths=0)
         ax.set_aspect("equal")
         ax.axis("off")
         ax.set_rasterized(True)
@@ -119,8 +122,9 @@ else:
 
     # mesh with the target as colored nodes
     fig, ax = plt.subplots(figsize=(5, 10), dpi=200)
-    ax.triplot(tri, color="k", linewidth=1)
-    ax.scatter(pos[:, 0], pos[:, 1], c=y.x.squeeze().cpu(), s=40, cmap="Spectral")
+    ax.triplot(tri, color="k", linewidth=MESH_WIDTH)
+    target = y.x.squeeze().cpu()
+    ax.scatter(pos[:, 0], pos[:, 1], c=target, s=30, linewidths=0, cmap="Spectral")
     ax.set_aspect("equal")
     ax.axis("off")
     ax.set_rasterized(True)

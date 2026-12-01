@@ -5,10 +5,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from optimization_config import ackley as objective
+from postprocessing import save_csv
 
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
 RGB_PDF_DIR = (RESULTS_DIR / "rgb_pdf").resolve()
+CSV_DIR = (RESULTS_DIR / "data").resolve()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--book", action="store_true")
@@ -21,6 +23,9 @@ f, xrange, yrange = objective.f, objective.xrange, objective.yrange
 
 SAMPLES = 20**2
 MARGIN = 0.1
+
+# postprocessing
+SAMPLE_SIZE = 3.25  # 2 pt printed, 4 inch figure shown 6.25 cm wide
 
 
 # ---------------------------------- parameter search ---------------------------------
@@ -45,10 +50,9 @@ def plot(X, best, name, resolution=800):
     xx, yy = np.meshgrid(x, y, indexing="ij")
     z = f(np.stack([xx, yy], axis=0))
 
-    fig, ax = plt.subplots(figsize=(4, 4), dpi=(resolution // 4))
+    fig, ax = plt.subplots(figsize=(4, 4), dpi=400)
     ax.contourf(xx, yy, z, levels=48, cmap="cividis")
-    ax.plot(X[:, 0], X[:, 1], "ko", ms=4)
-    ax.plot(best[0], best[1], "ro", ms=4)
+    ax.plot(X[:, 0], X[:, 1], "ko", ms=SAMPLE_SIZE, mew=0)
     ax.set_aspect("equal")
     ax.axis("off")
     ax.set_rasterized(True)  # avoid contourline artifacts
@@ -56,6 +60,7 @@ def plot(X, best, name, resolution=800):
 
     if args.book:
         fig.savefig(RGB_PDF_DIR / f"param_search_{name}.pdf")
+        save_csv(CSV_DIR / f"param_search_{name}_best.csv", x=best[:1], y=best[1:])
     else:
         plt.show()
     plt.close(fig)

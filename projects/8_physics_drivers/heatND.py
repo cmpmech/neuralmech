@@ -143,6 +143,7 @@ if DIM in (1, 2) and not args.animate:
         fig, ax = plt.subplots(figsize=(5, 5))
         ax.pcolormesh(spacetime.T, cmap=cmr.torch)
         ax.axis("off")
+        ax.set_rasterized(True)
     else:
         result = sample(dofs)
         data = np.asarray(result.data()[0])

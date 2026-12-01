@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle
 
+from postprocessing import BOOK_COLORS
 from solvers.multibody import PlanarMultibody
 
 BASE_DIR = Path(__file__).parent
@@ -30,6 +31,9 @@ G = 9.81
 
 # initial state
 THETA0 = [2.5, 2.5, 2.5]  # absolute link angles from the x axis
+
+# postprocessing
+PATH_WIDTH = 0.63  # 0.8 pt printed, 2 inch figure shown 6.47 cm wide
 
 # ------------------------------------- simulation ------------------------------------
 bodies = []
@@ -68,9 +72,8 @@ if args.book:
     ylims = [-3, 1.8]  # manual
 
     fig, ax = plt.subplots(figsize=(2, 2), dpi=250)
-    ax.plot(coms[:, -3, 0], coms[:, -3, 1], color="b", linewidth=0.5, alpha=0.2)
-    ax.plot(coms[:, -2, 0], coms[:, -2, 1], color="r", linewidth=0.5, alpha=0.2)
-    ax.plot(coms[:, -1, 0], coms[:, -1, 1], color="k", linewidth=0.5, alpha=0.2)
+    for i, color in enumerate([BOOK_COLORS["blue"], BOOK_COLORS["red"], "k"]):
+        ax.plot(*coms[:, i].T, color=color, linewidth=PATH_WIDTH, alpha=0.2)
     ax.set_aspect("equal")
     ax.axis("off")
     ax.set_xlim(xlims[0], xlims[1])

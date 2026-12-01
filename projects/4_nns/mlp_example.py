@@ -36,6 +36,10 @@ cost_fun = nn.MSELoss()
 LAYERS = [8, 32, 32, 32, 1]
 ACTIVATIONS = [nn.GELU(approximate="tanh") for _ in range(len(LAYERS) - 2)]
 
+# postprocessing
+CURVE_WIDTH = 3.66  # 1.2 pt printed, 5 inch figure shown 4.16 cm wide
+INPUT_WIDTH = 1.22  # 0.4 pt printed, stacked noisy inputs
+
 # ------------------------------------ prepare data -----------------------------------
 x_ = np.linspace(-1, 1, RESOLUTION)
 y = np.sin(8 * np.pi * x_) * np.sin(6 * np.pi * x_)
@@ -84,14 +88,14 @@ if not args.book:
 # -------------------------------- book postprocessing --------------------------------
 else:
     fig, ax = plt.subplots(figsize=(5, 4), dpi=100)
-    ax.plot(x_, y_pred.detach().cpu(), "k", linewidth=1.5)
+    ax.plot(x_, y_pred.detach().cpu(), "k", linewidth=CURVE_WIDTH)
     ax.axis("off")
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     plt.savefig(RGB_PDF_DIR / "MLP_prediction.pdf")
     plt.close()
 
     fig, ax = plt.subplots(figsize=(5, 4), dpi=100)
-    ax.plot(x_, y.detach().cpu(), "k", linewidth=1.5)
+    ax.plot(x_, y.detach().cpu(), "k", linewidth=CURVE_WIDTH)
     ax.axis("off")
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     plt.savefig(RGB_PDF_DIR / "MLP_target.pdf")
@@ -100,7 +104,9 @@ else:
     # stacked random-noise input channels
     fig, ax = plt.subplots(figsize=(5, 6), dpi=100)
     for i in range(LAYERS[0]):
-        ax.plot(x_ + 0.1 * i, x[:, i].detach().cpu() - 3 * i, "k", linewidth=1.5)
+        ax.plot(
+            x_ + 0.1 * i, x[:, i].detach().cpu() - 3 * i, "k", linewidth=INPUT_WIDTH
+        )
     ax.axis("off")
     fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
     plt.savefig(RGB_PDF_DIR / "MLP_input.pdf")

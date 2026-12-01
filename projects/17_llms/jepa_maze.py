@@ -10,6 +10,7 @@ from torch import nn
 from tqdm import tqdm
 
 from NN import MLP
+from postprocessing import BOOK_COLORS
 
 BASE_DIR = Path(__file__).parent
 RESULTS_DIR = (BASE_DIR / "../../results").resolve()
@@ -38,6 +39,10 @@ PREDICTOR = [D + 4, 256, 256, D]
 
 # maze
 MAZE = 12  # cells per side, the maze of the chapter 1 probes
+
+# postprocessing
+MOVE_WIDTH = 0.81  # 0.4 pt printed, 4 inch figure shown 4.99 cm wide
+PATH_WIDTH = 1.63  # 0.8 pt printed
 
 # --------------------------------------- helper --------------------------------------
 rng = np.random.default_rng(0)
@@ -161,16 +166,14 @@ ax.imshow(walls, cmap="binary", vmax=2.5, interpolation="nearest")
 for a in range(4):
     for i, j in enumerate(successors[a]):
         if j >= 0 and j != i:
-            color = "tab:blue" if j == true_successors[a, i] else "tab:red"
-            ax.plot(2 * cells[[i, j], 1] + 1, 2 * cells[[i, j], 0] + 1, color=color, linewidth=1.5)
+            color = BOOK_COLORS["blue"] if j == true_successors[a, i] else BOOK_COLORS["red"]
+            ax.plot(2 * cells[[i, j], 1] + 1, 2 * cells[[i, j], 0] + 1, color=color, linewidth=MOVE_WIDTH)
 ax.axis("off")
 fig_moves.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
 fig_maze, ax = plt.subplots(figsize=(4, 4))
 ax.imshow(walls, cmap="binary", interpolation="nearest")
-ax.plot(2 * path[:, 1] + 1, 2 * path[:, 0] + 1, "tab:blue", linewidth=2)
-ax.plot(1, 1, "o", color="tab:green", markersize=200 / MAZE)
-ax.plot(2 * MAZE - 1, 2 * MAZE - 1, "o", color="tab:red", markersize=200 / MAZE)
+ax.plot(2 * path[:, 1] + 1, 2 * path[:, 0] + 1, color=BOOK_COLORS["blue"], linewidth=PATH_WIDTH)
 ax.axis("off")
 fig_maze.subplots_adjust(left=0, right=1, top=1, bottom=0)
 

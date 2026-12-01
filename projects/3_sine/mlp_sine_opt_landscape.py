@@ -119,7 +119,6 @@ for i in tqdm(range(GRID_STEPS), desc="sampling"):
 fig, ax = plt.subplots(figsize=(4, 4), dpi=200)
 log_costs = np.log10(costs + 1e-10)
 ax.contourf(a1, a2, log_costs, levels=60, cmap="cividis")
-ax.plot(0, 0, "ws", ms=4)
 ax.set_aspect("equal")
 ax.axis("off")
 ax.set_rasterized(True)  # avoid contourline artifacts

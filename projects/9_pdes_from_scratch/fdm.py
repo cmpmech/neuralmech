@@ -29,7 +29,7 @@ RESOLUTION = 34
 
 # postprocessing
 MESH_COLOR = to_rgba("lightgray", 0.5)
-MESH_WIDTH = 1
+MESH_WIDTH = 1.38  # 0.4 pt printed, 5 inch figure shown 3.68 cm wide
 
 
 # ---------------------------------------- helper -------------------------------------

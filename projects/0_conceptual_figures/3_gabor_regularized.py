@@ -5,9 +5,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.ndimage as ndimage
 
+from postprocessing import save_csv
+
 BASE_DIR = Path(__file__).parent
-RESULTS_DIR = BASE_DIR / "../../results"
+RESULTS_DIR = (BASE_DIR / "../../results").resolve()
 RGB_PDF_DIR = (RESULTS_DIR / "rgb_pdf").resolve()
+CSV_DIR = (RESULTS_DIR / "data").resolve()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--book", action="store_true")
@@ -93,16 +96,11 @@ regularized_cost = cost_landscape + factor * regularization
 
 # find local minima
 minima_cost = find_local_minima(a, b, cost_landscape)
-minima_regularization = find_local_minima(a, b, regularization)
 minima_regularized_cost = find_local_minima(a, b, regularized_cost)
 
 # ----------------------------------- postprocessing ----------------------------------
-fig, ax = plt.subplots(figsize=(4, 4), dpi=150)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
 ax.contourf(a, b, cost_landscape, levels=36, cmap="cividis")
-for i in range(len(minima_cost)):
-    if abs(minima_cost[i, 1] - 16) > 1e-1:
-        ax.plot(minima_cost[i, 0], minima_cost[i, 1], "wo")
-ax.plot(0, 16, "yo")
 ax.set_xlim(-10, 10)
 ax.set_ylim(0, 20)
 ax.axis("off")
@@ -114,9 +112,8 @@ if args.book:
 else:
     plt.show()
 
-fig, ax = plt.subplots(figsize=(4, 4), dpi=150)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
 ax.contourf(a, b, regularization, levels=36, cmap="cividis")
-ax.plot(minima_regularization[:, 0], minima_regularization[:, 1], "ro")
 ax.set_xlim(-10, 10)
 ax.set_ylim(0, 20)
 ax.axis("off")
@@ -128,11 +125,8 @@ if args.book:
 else:
     plt.show()
 
-fig, ax = plt.subplots(figsize=(4, 4), dpi=150)
+fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
 ax.contourf(a, b, regularized_cost, levels=36, cmap="cividis")
-ax.plot(minima_regularized_cost[:, 0], minima_regularized_cost[:, 1], "wo")
-ax.plot(0, 16, "yo")
-ax.plot(0, b0, "ro")
 ax.set_xlim(-10, 10)
 ax.set_ylim(0, 20)
 ax.axis("off")
@@ -140,6 +134,13 @@ ax.set_rasterized(True)
 fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
 if args.book:
     plt.savefig(RGB_PDF_DIR / "regularized_gabor_landscape.pdf")
+    local = minima_cost[np.abs(minima_cost[:, 1] - 16) > 1e-1]  # optimum drawn apart
+    save_csv(CSV_DIR / "gabor_minima_cost.csv", a=local[:, 0], b=local[:, 1])
+    save_csv(
+        CSV_DIR / "gabor_minima_regularized.csv",
+        a=minima_regularized_cost[:, 0],
+        b=minima_regularized_cost[:, 1],
+    )
     plt.close()
 else:
     plt.show()

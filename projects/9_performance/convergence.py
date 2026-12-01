@@ -44,7 +44,7 @@ P_ORDERS = range(1, 11)  # gmsh quadrilaterals end at order 10
 SNAPSHOTS = {"p1": [0, 2, 4], "p3": [0, 2, 4], "p": [1, 5, 10]}  # mesh levels, degrees for p
 U_RANGE = (-1e-4, 1.9e-3)  # shared color scale of the x displacement in m
 SUBDIVISIONS = 8  # plotting points per element edge
-MESH_WIDTH = 1.5  # in points of the 3 inch figure, printed at about a fifth
+MESH_WIDTH = 1.79  # 0.4 pt printed, 3 inch figure shown 1.70 cm wide
 
 # --------------------------------------- helper --------------------------------------
 D_MATRIX = E / (1 - NU**2) * np.array([[1, NU, 0], [NU, 1, 0], [0, 0, (1 - NU) / 2]])

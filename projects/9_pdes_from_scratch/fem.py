@@ -31,7 +31,7 @@ GAUSS_WEIGHTS = np.array([1.0, 1.0])
 
 # postprocessing
 MESH_COLOR = to_rgba("lightgray", 0.5)
-MESH_WIDTH = 1
+MESH_WIDTH = 1.38  # 0.4 pt printed, 5 inch figure shown 3.68 cm wide
 
 TOL = 1e-6
 

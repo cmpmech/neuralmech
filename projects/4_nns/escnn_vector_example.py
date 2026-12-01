@@ -47,6 +47,7 @@ ACTIVATION = enn.LeakyReLU
 # postprocessing
 ANGLES = [0, 30, 45, 90]
 STRIDE = 8  # quiver subsampling stride
+STREAM_WIDTH = 1.63  # 0.8 pt printed, 4 inch figure trimmed and shown 4.54 cm wide
 
 # ------------------------------------ prepare data -----------------------------------
 x1 = np.linspace(-1, 1, RESOLUTION)
@@ -169,7 +170,7 @@ if not args.book:
 else:
     for angle in ANGLES:
         for name, field in (("target", targets[angle]), ("prediction", preds[angle])):
-            fig, ax = plt.subplots(figsize=(4, 4), dpi=200)
+            fig, ax = plt.subplots(figsize=(4, 4), dpi=300)
             mag = np.sqrt(field[0] ** 2 + field[1] ** 2)
             ax.contourf(x1, x2, mag, cmap="cividis", levels=64, vmin=0, vmax=1.5)
             field[:, ~mask_np] = np.nan
@@ -180,7 +181,7 @@ else:
                 field[1],
                 color="k",
                 density=0.8,
-                linewidth=2,
+                linewidth=STREAM_WIDTH,
                 arrowsize=0,
             )
 
