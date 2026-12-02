@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Learning in Computational Mechanics</title>
+<script>
+// the light or dark mode chosen with the toggle, before the page is drawn
+try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="corner"><a class="gh" href="https://github.com/cmpmech/neuralmech">GitHub</a><button id="themebtn" class="icon" type="button" aria-label="Switch between light and dark">&#9680;</button></div>
+<main id="main" class="solo"><div class="home">
+  <section class="intro">
+    <img class="cover" src="cover.webp" width="700" height="1001" alt="Cover of the book">
+    <div class="about">
+      <p class="kicker">Leon Herrmann &amp; Stefan Kollmannsberger</p>
+      <h1>Deep Learning in Computational Mechanics<span class="sub">An Honest Reference</span></h1>
+      <p class="lede">When and where is deep learning useful in numerical simulation? An honest reference, from regression and multilayer perceptrons to neural operators, generative models and large language models, each method tried on problems of mechanics. Every result in the book is reproducible with the accompanying code.</p>
+      <p class="links"><a class="button" href="#">The book</a><a class="button" href="https://github.com/cmpmech/neuralmech">GitHub</a><a class="button" href="mailto:neuralmech@pm.me">E-mail</a></p>
+    </div>
+  </section>
+  <section class="resources">
+    <h2>Supplementary material</h2>
+    <ol>
+      <li><a href="https://cmpmech.github.io/neuralmech-chats/site/"><span class="t">LLM chats</span><span class="d">The full conversations with language models and the training data</span></a></li>
+      <li><a href="mlp_expressivity.html"><span class="t">Inside neural networks</span><span class="d">Understanding the internals of neural networks through simple widgets</span></a></li>
+    </ol>
+  </section>
+</div></main>
+<script src="layout.js"></script>
+</body>
+</html>

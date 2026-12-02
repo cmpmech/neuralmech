@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3.4.1 Universal Approximation with ReLU - Deep Learning in Computational Mechanics</title>
+<script>
+// the light or dark mode chosen with the toggle, before the page is drawn
+try { const theme = localStorage.getItem("theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <button id="navbtn" class="icon" type="button" aria-label="Show or hide the contents" aria-controls="outline">&#9776;</button>
+  <a class="brand" href="index.html">Deep Learning in Computational Mechanics<span>An Honest Reference</span></a>
+  <span class="grow"></span>
+  <nav class="pager"><a class="prev" rel="prev" href="mlp_expressivity.html"><span class="n">3.4</span> <span class="t">Expressivity of a Multilayer Perceptron</span></a></nav>
+  <a class="gh" href="https://github.com/cmpmech/neuralmech">GitHub</a>
+  <button id="themebtn" class="icon" type="button" aria-label="Switch between light and dark">&#9680;</button>
+</header>
+<div class="frame"><nav id="outline" aria-label="Widgets"><div class="ch"><span>Chapter 3</span>Artificial Neural Networks</div><a class="ex" href="mlp_expressivity.html"><span class="n">3.4</span>Expressivity of a Multilayer Perceptron</a><a class="ex on" href="universal_approx_relu.html"><span class="n">3.4.1</span>Universal Approximation with ReLU</a></nav><main id="main">
+<div class="xp">
+  <h1><span class="n">3.4.1</span>Universal Approximation with ReLU</h1>
+  <p class="lede">Each hidden ReLU neuron adds one kink. With the weights picked by hand, the kinks are placed evenly and the output follows the sine from kink to kink. Change the settings and press Run (or Ctrl+Enter).</p>
+  <div class="xp-grid">
+    <figure class="listing">
+      <figcaption><span class="file"><a href="https://github.com/cmpmech/neuralmech/blob/main/projects/3_mlp/universal_approx_relu.py">universal_approx_relu.py</a></span><button class="go" type="button">Run</button><button class="reset" type="button">Reset</button></figcaption>
+      <div class="source"><textarea spellcheck="false" wrap="off" rows="42" aria-label="Code">import numpy as np
+
+from helpers import plot, relu, show_plot
+
+# -------------------------------------- settings -------------------------------------
+# model settings
+NEURONS = 5  # hidden neurons, one kink each
+
+# target
+X_RANGE = 1.0  # inputs in [-X_RANGE, X_RANGE]
+
+
+def target(x):
+    return np.sin(np.pi * x)
+
+
+# --------------------------------- handpicked weights --------------------------------
+# hidden layer: neuron i is relu(x - kink_i)
+kinks = np.linspace(-X_RANGE, X_RANGE, NEURONS + 1)[:-1]
+W1 = np.ones(NEURONS)
+b1 = -kinks
+
+# output layer: each neuron changes the slope to that of the next segment
+knots = np.append(kinks, X_RANGE)
+slopes = np.diff(target(knots)) / np.diff(knots)
+W2 = np.diff(slopes, prepend=0)
+b2 = target(-X_RANGE)
+
+# ---------------------------------- model prediction ---------------------------------
+x = np.linspace(-X_RANGE, X_RANGE, 400)
+a1 = relu(np.outer(x, W1) + b1)
+y_pred = a1 @ W2 + b2
+print(f&quot;max error: {np.abs(y_pred - target(x)).max():.2e}&quot;)
+
+# ----------------------------------- postprocessing ----------------------------------
+for i in range(NEURONS):
+    plot(x, W2[i] * a1[:, i], &quot;part&quot;, panel=0, title=&quot;weighted hidden neurons&quot;)
+plot(x, target(x), &quot;target&quot;, panel=1, title=&quot;output&quot;)
+plot(x, y_pred, &quot;model&quot;, panel=1)
+plot(knots, target(knots), &quot;kink&quot;, panel=1)
+show_plot()
+</textarea></div>
+    </figure>
+    <figure class="out"><canvas width="256" height="256" role="img" aria-label="Result of the code"></canvas>
+      <p class="state">starting</p><pre class="log"></pre></figure>
+  </div>
+</div>
+<script type="text/plain" id="helpers">import json
+
+import js
+import numpy as np
+
+_panels = {}
+
+
+def relu(x):
+    return np.maximum(x, 0)
+
+
+def plot(x, y, style="model", panel=0, title=""):
+    """add a curve to a panel; style is target, model, part or kink."""
+    p = _panels.setdefault(panel, {"title": "", "lines": []})
+    p["title"] = title or p["title"]
+    p["lines"].append({"x": np.asarray(x, float).tolist(), "y": np.asarray(y, float).tolist(), "style": style})
+
+
+def show_plot():
+    """draw the panels below each other into the page's canvas."""
+    js.showPlot(json.dumps([_panels[k] for k in sorted(_panels)]))
+    _panels.clear()
+</script>
+</main></div>
+<script src="layout.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="run.js"></script>
+</body>
+</html>
