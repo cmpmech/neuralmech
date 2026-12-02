@@ -2,13 +2,15 @@ name: pages
 
 # the website at neuralmech.de: site/ at the root, the chats (cmpmech/neuralmech-chats) under /chats/,
 # without the submodules (cufluid is private); the Pages source must be set to "GitHub Actions";
-# run it by hand (Actions, pages, Run workflow) after a change to the chats
+# runs every night to pick up changes to the chats, or by hand (Actions, pages, Run workflow)
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
       - ".github/workflows/pages.yml"
+  schedule:
+    - cron: "0 2 * * *"  # 3:00 in Weimar in winter (UTC), 4:00 in summer
   workflow_dispatch:
 
 permissions:
