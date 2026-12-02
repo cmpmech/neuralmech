@@ -32,7 +32,7 @@ LR = 0.4
 RESOLUTION = 800
 
 # postprocessing
-PATH_WIDTH = 1.34  # 1.2 pt printed, 4 inch figure shown 9.11 cm wide
+PATH_WIDTH = 1.95  # 1.2 pt printed, 4 inch figure shown 6.245 cm wide
 
 
 # ------------------------------------ optimization -----------------------------------
