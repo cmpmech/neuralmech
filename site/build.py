@@ -11,8 +11,10 @@ TITLE = "Deep Learning in Computational Mechanics"
 SUBTITLE = "An Honest Reference"
 REPO = "https://github.com/cmpmech/neuralmech"
 MAIL = "neuralmech@pm.me"
-CHATS = "https://cmpmech.github.io/neuralmech-chats/site/"
-BOOK_URL = "#"  # the published book, once it is out
+ADDRESS = "Bauhaus-Universität Weimar, Chair of Data Engineering in Civil Engineering, Coudraystraße 13a, Room 007, 99423 Weimar, Germany"
+LEGAL = '<a class="legal" href="legal.html">Legal notice and privacy</a>'
+CHATS = "chats/"  # published there by .github/workflows/pages.yml
+BOOK_URL = "#"    # the published book, once it is out
 ABOUT = (
     "When and where is deep learning useful in numerical simulation? An honest reference, from regression "
     "and multilayer perceptrons to neural operators, generative models and large language models, each method "
@@ -63,7 +65,7 @@ def widget_page(k):
     outline = f'<div class="ch"><span>Chapter {CHAPTER[0]}</span>{CHAPTER[1]}</div>' + "".join(
         f'<a class="ex{" on" if w[0] == name else ""}" href="{w[0]}.html"><span class="n">{w[1]}</span>{w[2]}</a>'
         for w in WIDGETS
-    )
+    ) + LEGAL
     return f"""{head(f"{number} {title} - {TITLE}")}<body>
 <header class="top">
   <button id="navbtn" class="icon" type="button" aria-label="Show or hide the contents" aria-controls="outline">&#9776;</button>
@@ -89,7 +91,7 @@ def widget_page(k):
 <script type="text/plain" id="helpers">{helpers}</script>
 </main></div>
 <script src="layout.js"></script>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="pyodide/pyodide.js"></script>
 <script src="run.js"></script>
 </body>
 </html>
@@ -116,6 +118,28 @@ def landing():
       <li><a href="{WIDGETS[0][0]}.html"><span class="t">Inside neural networks</span><span class="d">Understanding the internals of neural networks through simple widgets</span></a></li>
     </ol>
   </section>
+  <footer>{LEGAL}</footer>
+</div></main>
+<script src="layout.js"></script>
+</body>
+</html>
+"""
+
+
+def legal():
+    return f"""{head(f"Legal notice and privacy - {TITLE}")}<body>
+<div class="corner"><a class="gh" href="index.html">{TITLE}</a>{THEME}</div>
+<main id="main" class="solo"><div class="home text">
+  <h1>Legal notice</h1>
+  <p>Leon Herrmann, {ADDRESS}<br>E-mail: <a href="mailto:{MAIL}">{MAIL}</a></p>
+  <h1>Privacy</h1>
+  <p>Controller: Leon Herrmann, as above. The website is hosted by GitHub Pages (GitHub, Inc., USA, certified
+  under the EU-US Data Privacy Framework), which processes your IP address and the request to deliver the pages
+  and may keep them in server logs (Art. 6(1)(f) GDPR; <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).
+  Everything else, fonts and the Python of the widgets included, comes from this website; no cookies, no tracking.
+  The widgets run in your browser and send nothing. Your choice of light or dark mode is kept in your browser's
+  local storage only. E-mails are used only to answer them. You have the right to access, rectification,
+  erasure, restriction, data portability and objection, and to complain to a data protection authority.</p>
 </div></main>
 <script src="layout.js"></script>
 </body>
@@ -125,6 +149,7 @@ def landing():
 
 # --------------------------------------- write ---------------------------------------
 (SITE / "index.html").write_text(landing())
+(SITE / "legal.html").write_text(legal())
 for k, widget in enumerate(WIDGETS):
     (SITE / f"{widget[0]}.html").write_text(widget_page(k))
 print(f"index.html, {', '.join(w[0] + '.html' for w in WIDGETS)} -> {SITE}")

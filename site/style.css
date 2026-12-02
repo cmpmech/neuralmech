@@ -146,3 +146,11 @@ body.nav-closed #outline { display: none; }
   .intro { grid-template-columns: 1fr; gap: 20px; }
   .cover { width: 160px; }
 }
+
+/* the link to the legal notice: under the landing page, at the end of the outline */
+.legal { color: var(--muted); font-size: 14px; text-decoration: none; }
+.legal:hover { color: var(--ink); }
+footer { margin-top: 48px; }
+#outline .legal { display: block; padding: 24px 16px 0; }
+.text h1 { margin: 24px 0 8px; font-size: 22px; }
+.text a { color: var(--link); }
