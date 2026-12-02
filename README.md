@@ -108,11 +108,12 @@ pip install cuwave
 ### cufluid
 
 - the GPU lattice Boltzmann fluid solver behind the fluid drivers
-- currently private and ongoing work, included as a git submodule in `solvers/cufluid`; it will be released as a pip package soon
-- with access, install it from the submodule with
+- currently private and ongoing work, in its own repository; it will be released as a pip package soon
+- with access, clone and install it with
 
 ```
-pip install -e solvers/cufluid
+git clone https://github.com/cmpmech/cufluid
+pip install -e cufluid
 ```
 
 ## Structure

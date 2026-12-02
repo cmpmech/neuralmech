@@ -1,7 +1,7 @@
 name: pages
 
 # the website at neuralmech.de: site/ at the root, the chats (cmpmech/neuralmech-chats) under /chats/,
-# without the submodules (cufluid is private); the Pages source must be set to "GitHub Actions";
+# without the mlhp submodule; the Pages source must be set to "GitHub Actions";
 # runs every night to pick up changes to the chats, or by hand (Actions, pages, Run workflow)
 on:
   push:
