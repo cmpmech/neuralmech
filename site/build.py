@@ -13,8 +13,15 @@ REPO = "https://github.com/cmpmech/neuralmech"
 MAIL = "neuralmech@pm.me"
 ADDRESS = "Bauhaus-Universität Weimar, Chair of Data Engineering in Civil Engineering, Coudraystraße 13a, Room 007, 99423 Weimar, Germany"
 LEGAL = '<a class="legal" href="legal.html">Legal notice and privacy</a>'
-CHATS = "chats/"  # published there by .github/workflows/pages.yml
-BOOK_URL = "#"    # the published book, once it is out
+CHATS = "chats/"   # published there by .github/workflows/pages.yml
+BOOK_URL = None    # the published book, once it is out; None grays the link out
+BENCH_DATA = None  # the benchmark data on Zenodo, once it is out
+BENCH_CODE = None  # https://github.com/cmpmech/neuralmech-bench, once it is public
+
+
+def href(url):
+    return f' href="{url}"' if url else ' aria-disabled="true"'
+
 ABOUT = (
     "When and where is deep learning useful in numerical simulation? An honest reference, from regression "
     "and multilayer perceptrons to neural operators, generative models and large language models, each method "
@@ -108,7 +115,7 @@ def landing():
       <p class="kicker">Leon Herrmann &amp; Stefan Kollmannsberger</p>
       <h1>{TITLE}<span class="sub">{SUBTITLE}</span></h1>
       <p class="lede">{ABOUT}</p>
-      <p class="links"><a class="button" href="{BOOK_URL}">The book</a><a class="button" href="{REPO}">GitHub</a><a class="button" href="mailto:{MAIL}">E-mail</a></p>
+      <p class="links"><a class="button"{href(BOOK_URL)}>The book</a><a class="button" href="{REPO}">GitHub</a><a class="button" href="mailto:{MAIL}">E-mail</a></p>
     </div>
   </section>
   <section class="resources">
@@ -116,6 +123,8 @@ def landing():
     <ol>
       <li><a href="{CHATS}"><span class="t">LLM chats</span><span class="d">The full conversations with language models and the training data</span></a></li>
       <li><a href="{WIDGETS[0][0]}.html"><span class="t">Inside neural networks</span><span class="d">Understanding the internals of neural networks through simple widgets</span></a></li>
+      <li><a{href(BENCH_DATA)}><span class="t">Benchmark data</span><span class="d">The datasets of the benchmarks</span></a></li>
+      <li><a{href(BENCH_CODE)}><span class="t">Benchmark generation</span><span class="d">The code that generates the benchmark data</span></a></li>
     </ol>
   </section>
   <footer>{LEGAL}</footer>

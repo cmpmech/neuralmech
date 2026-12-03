@@ -19,7 +19,7 @@ try { const theme = localStorage.getItem("theme"); if (theme) document.documentE
       <p class="kicker">Leon Herrmann &amp; Stefan Kollmannsberger</p>
       <h1>Deep Learning in Computational Mechanics<span class="sub">An Honest Reference</span></h1>
       <p class="lede">When and where is deep learning useful in numerical simulation? An honest reference, from regression and multilayer perceptrons to neural operators, generative models and large language models, each method tried on problems of mechanics. Every result in the book is reproducible with the accompanying code.</p>
-      <p class="links"><a class="button" href="#">The book</a><a class="button" href="https://github.com/cmpmech/neuralmech">GitHub</a><a class="button" href="mailto:neuralmech@pm.me">E-mail</a></p>
+      <p class="links"><a class="button" aria-disabled="true">The book</a><a class="button" href="https://github.com/cmpmech/neuralmech">GitHub</a><a class="button" href="mailto:neuralmech@pm.me">E-mail</a></p>
     </div>
   </section>
   <section class="resources">
@@ -27,6 +27,8 @@ try { const theme = localStorage.getItem("theme"); if (theme) document.documentE
     <ol>
       <li><a href="chats/"><span class="t">LLM chats</span><span class="d">The full conversations with language models and the training data</span></a></li>
       <li><a href="mlp_expressivity.html"><span class="t">Inside neural networks</span><span class="d">Understanding the internals of neural networks through simple widgets</span></a></li>
+      <li><a aria-disabled="true"><span class="t">Benchmark data</span><span class="d">The datasets of the benchmarks</span></a></li>
+      <li><a aria-disabled="true"><span class="t">Benchmark generation</span><span class="d">The code that generates the benchmark data</span></a></li>
     </ol>
   </section>
   <footer><a class="legal" href="legal.html">Legal notice and privacy</a></footer>

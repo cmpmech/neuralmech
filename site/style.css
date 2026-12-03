@@ -98,6 +98,8 @@ body.nav-closed #outline { display: none; }
   line-height: 1.5; text-decoration: none;
 }
 .links .button:hover { border-color: var(--frame); }
+/* a link with no address yet (aria-disabled): grayed out, not clickable */
+.links .button[aria-disabled], .resources li > a[aria-disabled] { opacity: 0.45; cursor: default; pointer-events: none; }
 
 /* the supplementary material: tinted cards, a title and one line each */
 .resources { margin-top: 44px; }
